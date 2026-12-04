@@ -1,0 +1,828 @@
+{
+  "edition": "Released Operation Deep Freeze, 1962 administrative baseline; 1975 film branch",
+  "political_map": "https://www.reddit.com/r/TNOmod/comments/1hebsli/operation_deep_freeze_launches_december_22/",
+  "source_geometry": "https://www.reddit.com/r/hoi4modding/comments/1hln7g1/how_to_copy_tnos_new_map_projection/",
+  "game_province_pack": "https://drive.google.com/file/d/10F6EhCzJEeh6KT0R-t4vEwg3zVzvkeq6/view",
+  "latest_major_basis": "https://www.reddit.com/r/TNOmod/comments/1y1dn9f/tno_patch_v1100c_the_modern_tordesillas/",
+  "romania_governorate": "https://tno.wiki.gg/wiki/Transnistria_Governorate",
+  "gotenland": "https://tno.wiki.gg/wiki/Gotenland",
+  "western_reich_role": "REICH_WEST registers the independently traced Rhine edge and renders as REICH.",
+  "secondary_administrations": "Peripheral anchors follow the same released political plate, including the Italian Adriatic coast and Bulgarian-controlled western Thrace.",
+  "projection": "+proj=lcc +lat_1=43 +lat_2=61 +lat_0=51.6 +lon_0=31.2 +datum=WGS84",
+  "shape": [
+    968,
+    1436
+  ],
+  "south_extension_rows": 120,
+  "metres_per_pixel": 2630,
+  "roles": [
+    "unassigned",
+    "REICH",
+    "POL0",
+    "OST",
+    "MOS",
+    "FREE",
+    "UKR",
+    "ROM",
+    "HUN",
+    "GOT",
+    "FIN",
+    "TUR",
+    "CAU",
+    "KAZ",
+    "ARM",
+    "DNK",
+    "NOR",
+    "NLD",
+    "CHE",
+    "FRA",
+    "BURG",
+    "CRO",
+    "SRB",
+    "ITA",
+    "SLO",
+    "BUL",
+    "REICH_WEST",
+    "IRN"
+  ],
+  "caucasus_southern_edge": "Northwest Iran traced from the same political plate. Supplemental rows extend the registration south of the main camera.",
+  "method": "Registered published political outlines to native province IDs by majority votes. Used the separately checked southern registration on the Don and Volga, and applied the film’s Russian reunification and post-1962 Gotenland. Blueprints and transitions between separately surveyed shapes are reconstructed. Individual province cells are hidden.",
+  "anchors": [
+    {
+      "city": "Ratibor",
+      "lon": 18.219,
+      "lat": 50.091,
+      "province": 9457,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Oppeln",
+      "lon": 17.923,
+      "lat": 50.675,
+      "province": 9511,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Katowice",
+      "lon": 19.024,
+      "lat": 50.264,
+      "province": 15839,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Poznan",
+      "lon": 16.925,
+      "lat": 52.406,
+      "province": 6558,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Danzig",
+      "lon": 18.647,
+      "lat": 54.352,
+      "province": 362,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Lodz",
+      "lon": 19.456,
+      "lat": 51.76,
+      "province": 9508,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Bialystok",
+      "lon": 23.168,
+      "lat": 53.131,
+      "province": 11301,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Suwalki",
+      "lon": 22.931,
+      "lat": 54.112,
+      "province": 3254,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Grodno",
+      "lon": 23.835,
+      "lat": 53.668,
+      "province": 400,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Konigsberg",
+      "lon": 20.452,
+      "lat": 54.71,
+      "province": 6332,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Memel",
+      "lon": 21.117,
+      "lat": 55.704,
+      "province": 3288,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Prague",
+      "lon": 14.437,
+      "lat": 50.075,
+      "province": 11542,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Vienna",
+      "lon": 16.373,
+      "lat": 48.208,
+      "province": 11666,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Ostrava",
+      "lon": 18.2625,
+      "lat": 49.8209,
+      "province": 9567,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Warsaw",
+      "lon": 21.012,
+      "lat": 52.23,
+      "province": 19181,
+      "role": "POL0",
+      "raster_role": "POL0"
+    },
+    {
+      "city": "Krakow",
+      "lon": 19.939,
+      "lat": 50.062,
+      "province": 15816,
+      "role": "POL0",
+      "raster_role": "POL0"
+    },
+    {
+      "city": "Lublin",
+      "lon": 22.567,
+      "lat": 51.246,
+      "province": 3559,
+      "role": "POL0",
+      "raster_role": "POL0"
+    },
+    {
+      "city": "Brest",
+      "lon": 23.687,
+      "lat": 52.097,
+      "province": 6546,
+      "role": "POL0",
+      "raster_role": "POL0"
+    },
+    {
+      "city": "Lvov",
+      "lon": 24.031,
+      "lat": 49.842,
+      "province": 11479,
+      "role": "POL0",
+      "raster_role": "POL0"
+    },
+    {
+      "city": "Riga",
+      "lon": 24.105,
+      "lat": 56.95,
+      "province": 1940,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Tallinn",
+      "lon": 24.754,
+      "lat": 59.437,
+      "province": 1916,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Kaunas",
+      "lon": 23.904,
+      "lat": 54.902,
+      "province": 14574,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Vilnius",
+      "lon": 25.287,
+      "lat": 54.688,
+      "province": 3320,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Pskov",
+      "lon": 28.333,
+      "lat": 57.819,
+      "province": 11202,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Velikiye Luki",
+      "lon": 30.527,
+      "lat": 56.347,
+      "province": 6293,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Vitebsk",
+      "lon": 30.205,
+      "lat": 55.191,
+      "province": 11241,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Orsha",
+      "lon": 30.425,
+      "lat": 54.509,
+      "province": 11220,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Minsk",
+      "lon": 27.558,
+      "lat": 53.901,
+      "province": 14560,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Smolensk",
+      "lon": 32.045,
+      "lat": 54.783,
+      "province": 223,
+      "role": "OST",
+      "raster_role": "OST"
+    },
+    {
+      "city": "Leningrad",
+      "lon": 30.335,
+      "lat": 59.934,
+      "province": 3151,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Toropets",
+      "lon": 31.63,
+      "lat": 56.499,
+      "province": 18255,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Kalinin",
+      "lon": 35.91,
+      "lat": 56.86,
+      "province": 11250,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Moscow",
+      "lon": 37.617,
+      "lat": 55.756,
+      "province": 6380,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Vladimir",
+      "lon": 40.402,
+      "lat": 56.129,
+      "province": 378,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Ryazan",
+      "lon": 39.74,
+      "lat": 54.63,
+      "province": 11379,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Bryansk",
+      "lon": 34.36,
+      "lat": 53.25,
+      "province": 3335,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Voronezh",
+      "lon": 39.2,
+      "lat": 51.66,
+      "province": 413,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Saratov",
+      "lon": 46.0342,
+      "lat": 51.5336,
+      "province": 6450,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Stalingrad",
+      "lon": 44.5133,
+      "lat": 48.708,
+      "province": 520,
+      "role": "MOS",
+      "raster_role": "MOS"
+    },
+    {
+      "city": "Cherepovets",
+      "lon": 37.9,
+      "lat": 59.13,
+      "province": 6189,
+      "role": "FREE",
+      "raster_role": "FREE"
+    },
+    {
+      "city": "Vologda",
+      "lon": 39.9,
+      "lat": 59.22,
+      "province": 9131,
+      "role": "FREE",
+      "raster_role": "FREE"
+    },
+    {
+      "city": "Gorky",
+      "lon": 44.0,
+      "lat": 56.327,
+      "province": 9291,
+      "role": "FREE",
+      "raster_role": "FREE"
+    },
+    {
+      "city": "Kazan",
+      "lon": 49.1,
+      "lat": 55.79,
+      "province": 6338,
+      "role": "FREE",
+      "raster_role": "FREE"
+    },
+    {
+      "city": "Samara",
+      "lon": 50.1,
+      "lat": 53.2,
+      "province": 6275,
+      "role": "FREE",
+      "raster_role": "FREE"
+    },
+    {
+      "city": "Vytegra",
+      "lon": 36.45,
+      "lat": 61.0,
+      "province": 166,
+      "role": "FREE",
+      "raster_role": "FREE"
+    },
+    {
+      "city": "Helsinki",
+      "lon": 24.938,
+      "lat": 60.17,
+      "province": 11105,
+      "role": "FIN",
+      "raster_role": "FIN"
+    },
+    {
+      "city": "Petrozavodsk",
+      "lon": 34.36,
+      "lat": 61.78,
+      "province": 11159,
+      "role": "FIN",
+      "raster_role": "FIN"
+    },
+    {
+      "city": "Gomel",
+      "lon": 31.014,
+      "lat": 52.43,
+      "province": 9288,
+      "role": "UKR",
+      "raster_role": "UKR"
+    },
+    {
+      "city": "Kyiv",
+      "lon": 30.5234,
+      "lat": 50.4501,
+      "province": 525,
+      "role": "UKR",
+      "raster_role": "UKR"
+    },
+    {
+      "city": "Kharkiv",
+      "lon": 36.2304,
+      "lat": 49.9935,
+      "province": 9556,
+      "role": "UKR",
+      "raster_role": "UKR"
+    },
+    {
+      "city": "Donetsk",
+      "lon": 37.8049,
+      "lat": 48.0159,
+      "province": 6474,
+      "role": "UKR",
+      "raster_role": "UKR"
+    },
+    {
+      "city": "Zaporizhzhia",
+      "lon": 35.139,
+      "lat": 47.8388,
+      "province": 11405,
+      "role": "UKR",
+      "raster_role": "UKR"
+    },
+    {
+      "city": "Mykolaiv",
+      "lon": 31.99,
+      "lat": 46.98,
+      "province": 11546,
+      "role": "UKR",
+      "raster_role": "UKR"
+    },
+    {
+      "city": "Odesa",
+      "lon": 30.723,
+      "lat": 46.4825,
+      "province": 11670,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Tiraspol",
+      "lon": 29.64,
+      "lat": 46.84,
+      "province": 741,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Balta",
+      "lon": 29.62,
+      "lat": 47.94,
+      "province": 3757,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Mohyliv Podilskyi",
+      "lon": 27.8,
+      "lat": 48.45,
+      "province": 6429,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Izmail",
+      "lon": 28.839,
+      "lat": 45.3517,
+      "province": 3701,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Chernivtsi",
+      "lon": 25.9358,
+      "lat": 48.2921,
+      "province": 9548,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Bucharest",
+      "lon": 26.1025,
+      "lat": 44.4268,
+      "province": 9617,
+      "role": "ROM",
+      "raster_role": "ROM"
+    },
+    {
+      "city": "Uzhhorod",
+      "lon": 22.288,
+      "lat": 48.6208,
+      "province": 3565,
+      "role": "HUN",
+      "raster_role": "HUN"
+    },
+    {
+      "city": "Budapest",
+      "lon": 19.04,
+      "lat": 47.4979,
+      "province": 15977,
+      "role": "HUN",
+      "raster_role": "HUN"
+    },
+    {
+      "city": "Bratislava",
+      "lon": 17.107,
+      "lat": 48.148,
+      "province": 9692,
+      "role": "SLO",
+      "raster_role": "SLO"
+    },
+    {
+      "city": "Banska Bystrica",
+      "lon": 19.147,
+      "lat": 48.736,
+      "province": 3537,
+      "role": "SLO",
+      "raster_role": "SLO"
+    },
+    {
+      "city": "Melitopol",
+      "lon": 35.37,
+      "lat": 46.86,
+      "province": 11700,
+      "role": "GOT",
+      "raster_role": "GOT"
+    },
+    {
+      "city": "Kalanchak",
+      "lon": 33.288,
+      "lat": 46.255,
+      "province": 568,
+      "role": "GOT",
+      "raster_role": "GOT"
+    },
+    {
+      "city": "Sevastopol",
+      "lon": 33.522,
+      "lat": 44.6166,
+      "province": 3686,
+      "role": "GOT",
+      "raster_role": "GOT"
+    },
+    {
+      "city": "Simferopol",
+      "lon": 34.1,
+      "lat": 44.95,
+      "province": 6704,
+      "role": "GOT",
+      "raster_role": "GOT"
+    },
+    {
+      "city": "Kerch",
+      "lon": 36.467,
+      "lat": 45.356,
+      "province": 9680,
+      "role": "GOT",
+      "raster_role": "GOT"
+    },
+    {
+      "city": "Batumi",
+      "lon": 41.6367,
+      "lat": 41.645,
+      "province": 3653,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
+      "city": "Poti",
+      "lon": 41.67,
+      "lat": 42.14,
+      "province": 11599,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Kutaisi",
+      "lon": 42.69,
+      "lat": 42.27,
+      "province": 18338,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Tbilisi",
+      "lon": 44.79,
+      "lat": 41.71,
+      "province": 4534,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Astrakhan",
+      "lon": 48.04,
+      "lat": 46.35,
+      "province": 9753,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Yerevan",
+      "lon": 44.52,
+      "lat": 40.18,
+      "province": 12320,
+      "role": "ARM",
+      "raster_role": "ARM"
+    },
+    {
+      "city": "Baku",
+      "lon": 49.87,
+      "lat": 40.4,
+      "province": 7661,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Ganja",
+      "lon": 46.36,
+      "lat": 40.68,
+      "province": 18350,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Lankaran",
+      "lon": 48.85,
+      "lat": 38.75,
+      "province": 4473,
+      "role": "CAU",
+      "raster_role": "CAU"
+    },
+    {
+      "city": "Ardabil",
+      "lon": 48.3,
+      "lat": 38.25,
+      "province": 4901,
+      "role": "IRN",
+      "raster_role": "IRN"
+    },
+    {
+      "city": "Tabriz",
+      "lon": 46.3,
+      "lat": 38.08,
+      "province": 18771,
+      "role": "IRN",
+      "raster_role": "IRN"
+    },
+    {
+      "city": "Uralsk",
+      "lon": 51.372,
+      "lat": 51.227,
+      "province": 11537,
+      "role": "KAZ",
+      "raster_role": "KAZ"
+    },
+    {
+      "city": "Atyrau",
+      "lon": 51.925,
+      "lat": 47.106,
+      "province": 3618,
+      "role": "KAZ",
+      "raster_role": "KAZ"
+    },
+    {
+      "city": "Metz",
+      "lon": 6.175,
+      "lat": 49.12,
+      "province": 9559,
+      "role": "REICH_WEST",
+      "raster_role": "REICH_WEST"
+    },
+    {
+      "city": "Strasbourg",
+      "lon": 7.75,
+      "lat": 48.57,
+      "province": 9503,
+      "role": "REICH_WEST",
+      "raster_role": "REICH_WEST"
+    },
+    {
+      "city": "Colmar",
+      "lon": 7.358,
+      "lat": 48.08,
+      "province": 6529,
+      "role": "REICH_WEST",
+      "raster_role": "REICH_WEST"
+    },
+    {
+      "city": "Mulhouse",
+      "lon": 7.34,
+      "lat": 47.75,
+      "province": 678,
+      "role": "REICH_WEST",
+      "raster_role": "REICH_WEST"
+    },
+    {
+      "city": "Ljubljana",
+      "lon": 14.507,
+      "lat": 46.058,
+      "province": 9627,
+      "role": "ITA",
+      "raster_role": "ITA"
+    },
+    {
+      "city": "Rijeka",
+      "lon": 14.443,
+      "lat": 45.328,
+      "province": 18003,
+      "role": "ITA",
+      "raster_role": "ITA"
+    },
+    {
+      "city": "Zadar",
+      "lon": 15.232,
+      "lat": 44.12,
+      "province": 14660,
+      "role": "ITA",
+      "raster_role": "ITA"
+    },
+    {
+      "city": "Sibenik",
+      "lon": 15.89,
+      "lat": 43.736,
+      "province": 3943,
+      "role": "ITA",
+      "raster_role": "ITA"
+    },
+    {
+      "city": "Split",
+      "lon": 16.439,
+      "lat": 43.508,
+      "province": 14661,
+      "role": "ITA",
+      "raster_role": "ITA"
+    },
+    {
+      "city": "Maribor",
+      "lon": 15.645,
+      "lat": 46.554,
+      "province": 18122,
+      "role": "REICH",
+      "raster_role": "REICH"
+    },
+    {
+      "city": "Zagreb",
+      "lon": 15.98,
+      "lat": 45.82,
+      "province": 11581,
+      "role": "CRO",
+      "raster_role": "CRO"
+    },
+    {
+      "city": "Skopje",
+      "lon": 21.43,
+      "lat": 42.0,
+      "province": 14668,
+      "role": "BUL",
+      "raster_role": "BUL"
+    },
+    {
+      "city": "Sofia",
+      "lon": 23.32,
+      "lat": 42.7,
+      "province": 949,
+      "role": "BUL",
+      "raster_role": "BUL"
+    },
+    {
+      "city": "Kavala",
+      "lon": 24.413,
+      "lat": 40.937,
+      "province": 9930,
+      "role": "BUL",
+      "raster_role": "BUL"
+    },
+    {
+      "city": "Varna",
+      "lon": 27.9147,
+      "lat": 43.214,
+      "province": 18202,
+      "role": "BUL",
+      "raster_role": "BUL"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+#!/bin/zsh
+set -eu
+tools_dir=${0:A:h}
+export PATH="$tools_dir/.venv/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PYTHONDONTWRITEBYTECODE=1
+exec "$tools_dir/.venv/bin/python" "$@"
