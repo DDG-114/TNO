@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+
+# Generated previews, finished films and temporary chapter encodes.
+/第七版/全片精简版/*.mp4
+/第七版/全片精简版/*.jpg
+/第七版/全片精简版/*.png
+/第七版/全片精简版/_build/
+/第七版/全长审阅版/*.mp4
+/第七版/东欧全局推进试剪/*.mp4
+/第七版/东欧全局推进试剪/*.jpg
+/第七版/弗罗洛沃局部试剪/*.mp4
+/第七版/弗罗洛沃局部试剪/*.jpg
+/第七版/弗罗洛沃局部试剪/原界面/*.mp4
+/第七版/弗罗洛沃局部试剪/原界面/*.jpg
+/第七版/莫斯科逐街区试剪/Windows输出/
