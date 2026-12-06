@@ -177,6 +177,8 @@ def closing_mix(cue, frame):
 def inset(index, frame, src, base):
     cue = CUES[index]
     elapsed = frame - cue.start
+    if cue.key == (film.BELARUS_FINAL_HANDOVER, 0):
+        return film.belarus_settlement_view(war_entry.WARTIME_PALETTE)
     if cue.key in ARCHIVES:
         start,duration,file,offset,title = ARCHIVES[cue.key]
         offset_frames = elapsed-round(start*FPS)

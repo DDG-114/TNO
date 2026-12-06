@@ -51,21 +51,24 @@ def verify():
     for key, role in [('est', e.CLIENT), ('lva', e.LATVIAN_ADMIN), ('ltu', e.LITHUANIAN_ADMIN)]:
         assert np.all(final[baltic[key] & dry] == role), key
     assert not (baltic['est'] & baltic['lva']).any() and not (baltic['lva'] & baltic['ltu']).any()
-    assert np.all(final[baltic['pol'] & dry] == e.POL)
+    belarus = baltic['blr'] & dry
+    polish_settlement = baltic['pol'] & dry & ~belarus
+    assert np.all(final[polish_settlement] == e.POL)
     german = (atlas.territory == e.REICH) & dry
     district = (atlas.territory == e.POL0) & ~baltic['ukr'] & dry
     assert np.array_equal(baltic['pol'] & dry, district)
     baltic_cue = f.REPORT_TIMES['1977.10.02'][1]
     for day in [beat.date for beat in f.BEATS if beat.date >= '1977.10.02']:
         state = displayed_end(day)
-        assert np.all(state[german] == e.REICH), ('German direct territory', day)
-        assert np.array_equal((state == e.POL) & dry, district), ('Polish settlement', day)
+        direct = german if day < e.BELARUS_FINAL_HANDOVER else german & ~belarus
+        assert np.all(state[direct] == e.REICH), ('German direct territory', day)
+        assert np.array_equal((state == e.POL) & dry, polish_settlement), ('Polish settlement', day)
     x,y = city_pixel(atlas, 'palanga')
     assert displayed(baltic_cue-1)[y,x] == e.MIL and displayed(baltic_cue)[y,x] == e.REICH
     x,y = city_pixel(atlas, 'brest')
     handover = f.REPORT_TIMES['1977.09.23'][1]
-    assert displayed(handover-1)[y,x] == e.POL0 and displayed(handover)[y,x] == e.POL
-    assert np.array_equal((displayed(handover) == e.POL) & dry, district)
+    assert displayed(handover-1)[y,x] == displayed(handover)[y,x] == e.POL0
+    assert np.array_equal((displayed(handover) == e.POL) & dry, polish_settlement)
     for day in e.POLISH_CITY_EVENTS:
         assert not np.any((displayed_end(day) == e.POL) & dry & ~district), day
     x,y = city_pixel(atlas, 'lviv')
@@ -75,12 +78,24 @@ def verify():
         withdrawal = f.REPORT_TIMES['1977.09.23'][0]
         assert displayed(withdrawal-1)[y,x] == e.TEMP and displayed(withdrawal)[y,x] == e.REICH
     for place, coords, expected in (
-        ('Brest',(23.685,52.098),e.POL), ('Grodno',(23.829,53.678),e.REICH),
+        ('Brest',(23.685,52.098),e.POL0), ('Grodno',(23.829,53.678),e.REICH),
         ('Koenigsberg',(20.508,54.711),e.REICH), ('Stettin',(14.553,53.428),e.REICH),
         ('Breslau',(17.031,51.108),e.REICH),
     ):
         x, y = map(round, atlas.project(*coords))
         assert final[y, x] == expected, place
+    east_tick = f.REPORT_TIMES[e.BELARUS_HANDOVER][1]
+    for city in ('vitebsk', 'orsha'):
+        x, y = city_pixel(atlas, city)
+        assert displayed(east_tick-1)[y,x] == e.OST
+        assert displayed(east_tick)[y,x] == e.CLIENT
+    final_tick = f.REPORT_TIMES[e.BELARUS_FINAL_HANDOVER][0]
+    before, after = displayed(final_tick-1), displayed(final_tick)
+    assert np.array_equal((before != after) & dry, belarus & (before != e.CLIENT))
+    assert np.all(after[belarus] == e.CLIENT)
+    for city, former in (('minsk', e.OST), ('brest', e.POL0), ('grodno', e.REICH)):
+        x, y = city_pixel(atlas, city)
+        assert (before[y,x], after[y,x]) == (former, e.CLIENT), city
     for day, city, expected in (
         ('1977.08.31','saaremaa',e.OST), ('1977.08.31','hiiumaa',e.OST),
         ('1977.08.31','klaipeda',e.REICH), ('1977.09.05','gdansk',e.REICH),
@@ -96,7 +111,7 @@ def verify():
         _, _, sizes, _ = cv2.connectedComponentsWithStats(np.uint8((control==e.POL)&dry))
         areas = sorted(sizes[1:,cv2.CC_STAT_AREA],reverse=True)
         assert max(areas[1:],default=0) < 20, (day,areas[:4])
-    print('Baltic and Polish city frames, staggered local advances, coastal enclaves and separate civil transfers verified.')
+    print('Baltic and Polish city frames, coastal enclaves, and both Belarus transfers verified.')
 
 
 if __name__ == '__main__':

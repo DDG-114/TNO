@@ -45,7 +45,7 @@
     "REICH_WEST",
     "IRN"
   ],
-  "caucasus_southern_edge": "Northwest Iran traced from the same political plate. Supplemental rows extend the registration south of the main camera.",
+  "caucasus_southern_edge": "Adjara, Nakhchivan, Armenia, and northwest Iran traced from the same political plate. The review and main maps use the same registered south-Caucasus window.",
   "method": "Registered published political outlines to native province IDs by majority votes. Used the separately checked southern registration on the Don and Volga, and applied the film’s Russian reunification and post-1962 Gotenland. Blueprints and transitions between separately surveyed shapes are reconstructed. Individual province cells are hidden.",
   "anchors": [
     {
@@ -609,6 +609,54 @@
       "raster_role": "TUR"
     },
     {
+      "city": "Kobuleti",
+      "lon": 41.776,
+      "lat": 41.821,
+      "province": 3653,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
+      "city": "Keda",
+      "lon": 41.941,
+      "lat": 41.601,
+      "province": 3653,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
+      "city": "Khulo",
+      "lon": 42.319,
+      "lat": 41.645,
+      "province": 16231,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
+      "city": "Sharur",
+      "lon": 44.971,
+      "lat": 39.55,
+      "province": 6997,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
+      "city": "Nakhchivan",
+      "lon": 45.4122,
+      "lat": 39.2089,
+      "province": 6997,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
+      "city": "Julfa",
+      "lon": 45.63,
+      "lat": 38.953,
+      "province": 18472,
+      "role": "TUR",
+      "raster_role": "TUR"
+    },
+    {
       "city": "Poti",
       "lon": 41.67,
       "lat": 42.14,
@@ -647,6 +695,14 @@
       "province": 12320,
       "role": "ARM",
       "raster_role": "ARM"
+    },
+    {
+      "city": "Stepanakert",
+      "lon": 46.76,
+      "lat": 39.81,
+      "province": 18342,
+      "role": "CAU",
+      "raster_role": "CAU"
     },
     {
       "city": "Baku",

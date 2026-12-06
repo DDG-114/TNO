@@ -15,6 +15,16 @@ class ReviewAtlas(e.EastMap):
             def text(self,xy,s,**kwargs):
                 d.text(xy,'哈萨克' if s=='哈萨克 SSR' else s,**kwargs)
         return super()._region_labels(BeforeAccession(),owner,date,occupied)
+
+    def _terrain_shade(self):
+        # Natural Earth relief registered to the production atlas, with no political colours.
+        with np.load(HERE / '地形阴影.npz') as data:
+            shade = data['shade'].astype('int16')
+        ratio = self.metres / 2630
+        x = (self.xx - self.width / 2) * ratio + shade.shape[1] / 2
+        y = (self.yy - self.height / 2) * ratio + shade.shape[0] / 2
+        return cv2.remap(shade, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
     def _physical(self):
         with gzip.open(HERE.parent/'东欧全局推进试剪/自然地理.json.gz','rt',encoding='utf8') as f:
             geo=json.load(f)
@@ -30,10 +40,17 @@ class ReviewAtlas(e.EastMap):
                 px=self._path(line)
                 if px is not None:cv2.polylines(rivers,[px],False,130,1,cv2.LINE_AA,4)
         self.iso={k: v for k,v in self.iso.items()}
-        relief=(2*np.sin(self.xx*.019+self.yy*.014)+1.2*np.cos(self.yy*.041-self.xx*.022)-1.15*(self.yy.astype(int)%4==0)).astype('i2')
+        relief=self._terrain_shade()
         shore=cv2.distanceTransform((land==0).astype('u1'),cv2.DIST_L2,3)
         grid=(np.minimum(np.abs((self.lon+2.5)%5-2.5)*.6,np.abs((self.lat+2.5)%5-2.5))<.023).astype('u1')*70
-        return land,(9*np.exp(-shore/12)).astype('u1'),rivers,relief,grid
+        shallow=(9*np.exp(-shore/12)).astype('u1')
+        detailed = self.romanian_layers
+        weight = detailed['display'].astype('float32') / 255
+        inside = weight > .5
+        land[inside] = detailed['land'][inside]
+        for key, layer in (('shallow', shallow), ('rivers', rivers), ('shade', relief), ('grid', grid)):
+            layer[:] = np.rint(layer * (1 - weight) + detailed[key] * weight)
+        return land,shallow,rivers,relief,grid
     def _jurisdictions(self):
         co=self.iso;l=self.lon;a=self.lat;sh=self._shape
         t=np.full(a.shape,e.SWE,'u1')
@@ -64,14 +81,15 @@ class ReviewAtlas(e.EastMap):
                 cv2.circle(t,(x,y),max(1,round(15e3/self.metres)),int(getattr(e,role)),-1)
         memel=sh([(20.75,55.8),(21.28,55.86),(21.63,55.28),(21.46,55.02),(20.8,55.03)])&co['LTU']
         t[memel]=e.REICH
-        batum=sh([(41.46,41.57),(41.53,41.71),(41.7,41.73),(41.78,41.57),(41.60,41.50)])
-        t[batum]=e.TUR
+        batum=self.apply_caucasus_borders(t)
         got=(t==e.GOT);crimea=sh(e.CRIMEA)&got
-        uk=uk|got;rom=(t==e.ROM)&uk;hun=(t==e.HUN)&uk
-        baltic=co['EST']|co['LVA']|co['LTU']
+        uk = self.apply_romanian_borders(t, uk | got) & ~blr
+        rom=(t==e.ROM)&uk;hun=(t==e.HUN)&uk
+        est, lva, ltu = (co[key] & ~blr for key in ('EST','LVA','LTU'))
+        baltic=est|lva|ltu
         return t,dict(ukr=uk,ukr_accession=uk&~rom&~hun,pol=t==e.POL0,mos=t==e.MOS,crimea=crimea,
-            got=got,rom=rom,hun=hun,batum=batum,fin=t==e.FIN,rus=rus,blr=blr,est=co['EST'],lva=co['LVA'],
-            ltu=co['LTU']&~memel,ltu_handover=co['LTU'],baltic=baltic,memel=memel,reich_1937=t==e.REICH)
+            got=got,rom=rom,hun=hun,batum=batum,fin=t==e.FIN,rus=rus&~blr,blr=blr,est=est,lva=lva,
+            ltu=ltu&~memel,ltu_handover=ltu,baltic=baltic,memel=memel,reich_1937=t==e.REICH)
 
 def make():
     fonts=Path(os.environ['WINDIR'])/'Fonts';e.CJK=str(fonts/'msyh.ttc');e.LATIN=str(fonts/'consola.ttf')

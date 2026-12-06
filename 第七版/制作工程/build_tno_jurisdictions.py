@@ -88,8 +88,13 @@ TUR_BLUE = [(2050,639),(2070,632),(2093,633),(2104,642),(2113,640),(2130,643),
             (2247,649),(2250,645),(2260,646),(2268,651),(2274,655),(2271,660),
             (2278,662),(2284,671),(2292,683),(2298,690),(2311,693),(2318,700),
             (2318,725),(2070,735),(2049,711)]
-ARM_BLUE = [(2271,656),(2280,656),(2288,661),(2294,667),(2301,670),(2302,676),
+ARM_BLUE = [(2271,656),(2280,656),(2287,658),(2288,661),(2291,666),(2293,666),
+            (2292,669),(2297,671),(2298,674),(2300,676),(2301,679),
             (2300,683),(2295,683),(2290,680),(2283,678),(2276,673),(2273,667)]
+# The Turkish strip south of Armenia is visible on the same published plate.
+TUR_NAKHCHIVAN = [(2275,675),(2278,674),(2282,675),(2285,677),(2287,678),
+                  (2290,679),(2292,681),(2292,684),(2290,685),(2286,684),
+                  (2283,682),(2280,679),(2277,678)]
 
 REICH_WEST_BLUE = [(1862,539),(1864,543),(1860,548),(1861,550),(1864,553),
                    (1865,557),(1868,559),(1868,564),(1871,567),(1874,568),
@@ -158,8 +163,10 @@ ANCHORS = [
     ('Melitopol',35.37,46.86,GOT),('Kalanchak',33.288,46.255,GOT),
     ('Sevastopol',33.522,44.6166,GOT),('Simferopol',34.10,44.95,GOT),
     ('Kerch',36.467,45.356,GOT),('Batumi',41.6367,41.645,TUR),
+    ('Kobuleti',41.776,41.821,TUR),('Keda',41.941,41.601,TUR),('Khulo',42.319,41.645,TUR),
+    ('Sharur',44.971,39.55,TUR),('Nakhchivan',45.4122,39.2089,TUR),('Julfa',45.63,38.953,TUR),
     ('Poti',41.67,42.14,CAU),('Kutaisi',42.69,42.27,CAU),('Tbilisi',44.79,41.71,CAU),
-    ('Astrakhan',48.04,46.35,CAU),('Yerevan',44.52,40.18,ARM),
+    ('Astrakhan',48.04,46.35,CAU),('Yerevan',44.52,40.18,ARM),('Stepanakert',46.76,39.81,CAU),
     ('Baku',49.87,40.40,CAU),('Ganja',46.36,40.68,CAU),('Lankaran',48.85,38.75,CAU),
     ('Ardabil',48.30,38.25,IRN),('Tabriz',46.30,38.08,IRN),
     ('Uralsk',51.372,51.227,KAZ),('Atyrau',51.925,47.106,KAZ),
@@ -210,6 +217,7 @@ def native_votes(source):
           (2332,725),(2185,725),(2193,655),(2200,601)],CAU)
     draw(TUR_BLUE,TUR)
     draw(ARM_BLUE,ARM)
+    draw(TUR_NAKHCHIVAN,TUR)
     draw(IRAN_NORTHWEST,IRN)
     draw(REICH_WEST_BLUE,REICH_WEST)
     draw(ITALIAN_SLOVENIA,ITA)
@@ -243,7 +251,7 @@ def native_votes(source):
     return role_native[tuple(near)],(gx,gy),reg,anchor_data
 
 
-def render(source):
+def render(source, output=HERE):
     native, (gx,gy), reg, anchors = native_votes(source)
     transform = Transformer.from_crs('EPSG:4326',PROJECTION,always_xy=True)
     yy,xx = np.indices((H+SOUTH_EXTENSION,W),dtype='float32')
@@ -256,6 +264,14 @@ def render(source):
     support = np.stack([cv2.GaussianBlur((raw==i).astype('float32'),(0,0),.77)
                         for i in sorted(set(raw.flat))],axis=-1)
     roles = np.asarray(sorted(set(raw.flat)),dtype='uint8')[support.argmax(axis=-1)]
+    # Keep the published south-Caucasus window available to the review renderer,
+    # which reconstructs the rest of its map independently.
+    surveyed = (lon >= 40.1) & (lon <= 51.0) & (lat >= 37.8) & (lat <= 42.55)
+    regional = np.where(surveyed & np.isin(roles, (TUR,CAU,ARM,IRN)), roles, 0)
+    ys, xs = np.nonzero(regional)
+    region = np.s_[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    np.savez_compressed(output/'south-caucasus-ownership.npz', owner=regional[region],
+                        origin=np.array([xs.min(), ys.min()]), roles=ROLE_NAMES)
     with np.load(HERE/'tno-south-ownership.npz') as asset:
         south = asset['owner']
     local = np.asarray([NONE,MOS,CAU,FREE,KAZ,UKR],dtype='uint8')[south]
@@ -269,13 +285,13 @@ def render(source):
         x,y = round(mx/METRES+W/2),round(H/2-my/METRES)
         if 0<=x<W and 0<=y<roles.shape[0]:
             info['raster_role'] = ROLE_NAMES[roles[y,x]]
-    np.savez_compressed(HERE/'tno-prewar-ownership.npz',owner=main,south_extension=roles[H:],roles=ROLE_NAMES)
+    np.savez_compressed(output/'tno-prewar-ownership.npz',owner=main,south_extension=roles[H:],roles=ROLE_NAMES)
     visual_colors = np.array([[10,23,30],[31,43,47],[73,73,78],[76,105,99],[82,95,112],
         [167,80,82],[85,101,114],[176,143,92],[152,102,113],[55,60,90],[89,142,129],
         [158,91,91],[129,104,117],[143,110,139],[170,120,140],[105,84,104],
         [137,139,138],[118,128,126],[140,97,117],[96,110,131],[59,63,95],[115,113,97],
         [108,122,140],[95,117,110],[119,102,129],[110,93,111],[31,43,47],[92,92,76]],dtype='uint8')
-    Image.fromarray(visual_colors[main]).save(HERE/'qa-tno-prewar-source.png')
+    Image.fromarray(visual_colors[main]).save(output/'qa-tno-prewar-source.png')
     info = dict(
         edition='Released Operation Deep Freeze, 1962 administrative baseline; 1975 film branch',
         political_map='https://www.reddit.com/r/TNOmod/comments/1hebsli/operation_deep_freeze_launches_december_22/',
@@ -289,15 +305,15 @@ def render(source):
                                   'including the Italian Adriatic coast and Bulgarian-controlled western Thrace.',
 
         projection=PROJECTION,shape=[H,W],south_extension_rows=SOUTH_EXTENSION,metres_per_pixel=METRES,roles=ROLE_NAMES,
-        caucasus_southern_edge='Northwest Iran traced from the same political plate. '
-                               'Supplemental rows extend the registration south of the main camera.', 
+        caucasus_southern_edge='Adjara, Nakhchivan, Armenia, and northwest Iran traced from the same political plate. '
+                               'The review and main maps use the same registered south-Caucasus window.',
         method='Registered published political outlines to native province IDs by majority votes. '
                'Used the separately checked southern registration on the Don and Volga, and applied '
                'the film’s Russian reunification and post-1962 Gotenland. Blueprints and transitions '
                'between separately surveyed shapes are reconstructed. Individual province cells are hidden.',
         anchors=anchors,
     )
-    (HERE/'tno-prewar-provenance.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n')
+    (output/'tno-prewar-provenance.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n')
     print('Province-registered roles:',len(set(roles.flat)))
     for info in anchors:
         if info.get('raster_role') != info['role']:
@@ -306,4 +322,7 @@ def render(source):
 if __name__=='__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--source',type=Path,default=HERE / 'registration-source')
-    render(args.parse_args().source)
+    args.add_argument('--output-dir',type=Path,default=HERE)
+    options = args.parse_args()
+    options.output_dir.mkdir(parents=True, exist_ok=True)
+    render(options.source, options.output_dir)

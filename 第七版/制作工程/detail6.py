@@ -6,7 +6,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-from eastmap import display_city_name
+from eastmap import BATUM, BATUMI_PORT_DISTRICT as PORT_DISTRICT, CITIES, COAST_INK, PALETTE, display_city_name, edge
 
 HERE = Path(__file__).resolve().parent
 V5 = HERE / "detail-legacy"
@@ -463,14 +463,6 @@ HARBORS = {
     "1976.05.12": ((30.730, 46.480), "敖德萨", "罗马尼亚拒绝德国接管港务", "民用码头照常运作"),
     "1976.12.15": ((27.916, 43.205), "瓦尔纳", "保加利亚拒绝增设基地", "既有港务协定照旧"),
 }
-# This small coastline district is a fictional agreed perimeter at the mouth
-# of the Chorokhi, including the city and port. The coast is clipped to NE land.
-PORT_DISTRICT = (
-    (41.48, 41.635), (41.54, 41.71), (41.61, 41.743), (41.71, 41.726),
-    (41.76, 41.65), (41.73, 41.565), (41.59, 41.54), (41.49, 41.57),
-)
-
-
 def regional_xy(lon, lat, bounds):
     west, south, east, north = bounds
     return (int(round((lon - west) * SIZE[0] / (east - west))),
@@ -487,7 +479,11 @@ def detailed_plate(bounds):
             HARBOR_BOX: "harbors", CAUCASUS_BOX: "caucasus-coast", KAZAKH_VIEW: "eurasia-accession"}[bounds]
     cache = HERE / "detail-data" / f"{kind}.png"
     if cache.exists():
-        return Image.open(cache).convert("RGB")
+        import numpy as np
+        with Image.open(cache) as asset:
+            pixels = np.array(asset.convert("RGB"))
+        pixels[np.all(pixels == (96, 137, 132), axis=2)] = COAST_INK
+        return Image.fromarray(pixels)
 
     source = HERE / "cartography-data" / "land10.json"
     outline = json.loads(source.read_text())
@@ -505,10 +501,10 @@ def detailed_plate(bounds):
             if unit.geom_type != "Polygon" or unit.is_empty:
                 continue
             xy = [regional_xy(x, y, bounds) for x, y, *_ in unit.exterior.coords]
-            draw.polygon(xy, fill=(49, 69, 67), outline=(96, 137, 132))
+            draw.polygon(xy, fill=(49, 69, 67), outline=COAST_INK)
             for ring in unit.interiors:
                 draw.polygon([regional_xy(x, y, bounds) for x, y, *_ in ring.coords],
-                             fill=OCEAN, outline=(96, 137, 132))
+                             fill=OCEAN, outline=COAST_INK)
     return image
 
 
@@ -531,7 +527,7 @@ def batumi(date, *, cities_only=False):
             ImageDraw.Draw(mask).polygon(polygon, fill=255)
             land = np.any(np.array(plate) != np.array(OCEAN), axis=2)
             mask = Image.fromarray(np.where(land, np.array(mask), 0).astype("uint8"))
-            fill = Image.new("RGB", SIZE, (140, 73, 64))
+            fill = Image.new("RGB", SIZE, tuple(int(channel) for channel in PALETTE[BATUM]))
             chart.paste(fill, (0, 0), mask)
         else:
             for start, end in zip(polygon, polygon[1:] + polygon[:1]):
@@ -546,6 +542,10 @@ def batumi(date, *, cities_only=False):
     kobuleti_xy = regional_xy(41.776, 41.821, BATUMI_BOX)
     point(draw, kobuleti_xy, MUTE)
     text(draw, (kobuleti_xy[0] + 8, kobuleti_xy[1] - 7), "科布列季", size=14)
+    name, lon, lat, *_ = CITIES['keda']
+    x, y = regional_xy(lon, lat, BATUMI_BOX)
+    point(draw, (x, y), MUTE)
+    text(draw, (x + 8, y - 7), name, size=14)
     return status(chart, *BATUMI[date])
 
 
@@ -627,11 +627,9 @@ def accession_geography():
 
     solid = np.any(np.asarray(chart) != OCEAN, axis=2)
     region &= solid
-    dry_edges = cv2.morphologyEx(region.astype("uint8"), cv2.MORPH_GRADIENT,
-                                np.ones((2, 2), dtype="uint8")).astype(bool) & region
+    dry_edges = edge(np.uint8(region), np.uint8(solid) * 255)
     fill = Image.fromarray(np.uint8(region) * 255)
-    edge = Image.fromarray(np.uint8(dry_edges) * 255)
-    return chart, fill, edge
+    return chart, fill, Image.fromarray(dry_edges)
 
 
 @lru_cache(maxsize=4)
@@ -724,11 +722,11 @@ def build_caucasus_plate():
     shade = np.clip((relief - 181) * .17 + (relief - cv2.GaussianBlur(relief,(0,0),2)) * .61, -20, 25)
     rgb = np.array(base)
     rgb[land] = np.clip(palette[territory[land]] + shade[land,None],0,255).astype("uint8")
-    boundary = (cv2.morphologyEx(territory, cv2.MORPH_GRADIENT, np.ones((2,2),np.uint8)) > 0) & land
+    boundary = edge(territory, np.uint8(land) * 255) != 0
     sea_edge = (cv2.morphologyEx(land.astype("uint8"), cv2.MORPH_GRADIENT,
                                  np.ones((2,2),np.uint8)) > 0) & land
     rgb[boundary] = (132, 124, 114)
-    rgb[sea_edge] = (103, 139, 134)
+    rgb[sea_edge] = COAST_INK
     return Image.fromarray(rgb, "RGB")
 
 
@@ -737,7 +735,13 @@ def caucasus_declaration():
     import numpy as np
 
     asset = HERE / "detail-data" / "caucasus.png"
-    chart = Image.open(asset).convert("RGB") if asset.exists() else build_caucasus_plate()
+    if asset.exists():
+        with Image.open(asset) as cached:
+            pixels = np.array(cached.convert("RGB"))
+        pixels[np.all(pixels == (103, 139, 134), axis=2)] = COAST_INK
+        chart = Image.fromarray(pixels)
+    else:
+        chart = build_caucasus_plate()
     # Preserve exact cached relief values and surroundings. Only recolor the
     # original Kazakh fill; all relief pixels share the same channel offset.
     colors = np.asarray(chart, dtype="int16").copy()

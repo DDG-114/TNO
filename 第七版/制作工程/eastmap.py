@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from functools import lru_cache
+from functools import cached_property, lru_cache
 import json
 from pathlib import Path
 import zipfile
@@ -29,12 +29,20 @@ CJK = '/System/Library/Fonts/Hiragino Sans GB.ttc'
 LATIN = '/System/Library/Fonts/Menlo.ttc'
 RIVER_INK = (52, 119, 163)
 RIVER_OPACITY = .66
+COAST_INK = (44, 70, 80)
 
 FREE, REICH, OST, MOS, UKR, GOT, ROM, HUN, FIN, POL0, TUR, CAU, BUL, SLO, ITA, SWE, MIL, UKA, POL, TEMP, ANNEX, UKSSR, CLIENT, BATUM, PROPOSED, KAZ, KAZSSR, DNK, NOR, NLD, CHE, FRA, BURG, CRO, SRB, ARM, GRC = range(37)
 LATVIAN_ADMIN, LITHUANIAN_ADMIN, IRN = 37, 38, 39
 BELARUS_HANDOVER = '1977.10.04'
+BELARUS_FINAL_HANDOVER = '1977.10.06'
 CAUCASUS_HANDOVER = '1977.10.04'
+CAUCASUS_VIEW_PAD = 80
 ROMANIAN_HANDOVER = '1977.11.15'
+BATUMI_HANDOVER = '1978.10.01'
+BATUMI_PORT_DISTRICT = (
+    (41.48, 41.635), (41.54, 41.71), (41.61, 41.743), (41.71, 41.726),
+    (41.76, 41.65), (41.73, 41.565), (41.59, 41.54), (41.49, 41.57),
+)
 PALETTE = np.asarray([
     (143, 58, 59), (43, 48, 54), (53, 61, 66), (56, 63, 67), (61, 65, 67),
     (62, 62, 70), (103, 88, 64), (78, 71, 87), (62, 90, 89), (50, 56, 63),
@@ -123,6 +131,7 @@ CITIES = {
     'olkusz': ('奥尔库什',19.56,50.28,4,'T'),
     'lowicz': ('沃维奇',19.95,52.11,4,'L'),
     'brest': ('布列斯特',23.685,52.098,4,'R'),
+    'grodno': ('格罗德诺',23.829,53.678,4,'R'),
     'lodz': ('利茨曼施塔特',19.456,51.760,4,'B'),
     'poznan': ('波兹南',16.925,52.407,3,'L'),
     'gdynia': ('格丁尼亚',18.528,54.519,4,'T'),
@@ -152,6 +161,9 @@ CITIES = {
     'baku': ('巴库',49.87,40.40,4,'R'),
     'poti': ('波季',41.67,42.14,4,'L'),
     'yerevan': ('埃里温',44.52,40.18,4,'B'),
+    'kobuleti': ('科布列季',41.776,41.821,4,'R'),
+    'keda': ('凯达',41.941,41.601,4,'R'),
+    'nakhchivan': ('纳希切万',45.4122,39.2089,4,'R'),
     'uralsk': ('乌拉尔斯克',51.372,51.227,4,'R'),
     'atyrau': ('古里耶夫',51.925,47.106,4,'R'),
     'vitebsk': ('维捷布斯克',30.2049,55.19,3,'L'),
@@ -218,7 +230,8 @@ OTHER_KEYS = (
     '1977.01.22','1977.02.27','1977.03.18','1977.03.28','1977.04.05','1977.04.24',
     '1977.05.02','1977.05.14','1977.05.21','1977.06.07','1977.06.20','1977.06.27',
     '1977.07.03','1977.07.08','1977.07.15','1977.07.19','1977.07.25','1977.08.02','1977.08.12',
-    '1977.08.16','1977.08.21','1977.08.24','1977.08.29','1977.09.23','1977.09.28','1977.09.30','1977.10.02','1977.10.04',ROMANIAN_HANDOVER,'1978.10.01',
+    '1977.08.16','1977.08.21','1977.08.24','1977.08.29','1977.09.23','1977.09.28','1977.09.30','1977.10.02',
+    BELARUS_HANDOVER, BELARUS_FINAL_HANDOVER, ROMANIAN_HANDOVER, BATUMI_HANDOVER,
 )
 CENTRAL_KEYS = sorted({*CENTRAL_FACE, *MOSCOW_DATES, *DNIEPER_DATES, *OTHER_KEYS, PROLOGUE_START, KAZAKH_ACCESSION})
 PERIPHERAL_DATES = {'north': NORTHERN_DATES, 'south': SOUTHERN_DATES, 'volga': VOLGA_DATES}
@@ -261,7 +274,7 @@ FOCUS = {
     '1977.10.04': ('toropets','vitebsk','orsha','astrakhan','elista'), '1977.10.12': ('batumi',),
     '1977.10.16': ('bucharest','odessa'), '1977.11.01': ('odessa',),
     ROMANIAN_HANDOVER: ('odessa','chernivtsi','izmail'),
-    '1978.02.15': ('batumi',), '1978.06.21': ('batumi',), '1978.10.01': ('batumi',),
+    '1978.02.15': ('batumi',), '1978.06.21': ('batumi',), BATUMI_HANDOVER: ('batumi',),
 }
 
 # Theatre-specific place names share a date with dispatches from other fronts.
@@ -271,6 +284,7 @@ for _stamp, _cities in {
     '1977.07.19': ('siedlce',), '1977.08.16': ('lowicz',), '1977.08.21': ('katowice',),
     '1977.08.29': ('brest',),
     '1977.09.23': ('brest',), '1977.09.28': ('saaremaa','hiiumaa'),
+    BELARUS_FINAL_HANDOVER: ('minsk','brest','grodno'),
     '1977.09.30': ('riga',), '1977.10.02': ('palanga','klaipeda'),
 }.items():
     FOCUS[_stamp] = tuple(dict.fromkeys((*_cities, *FOCUS.get(_stamp, ()))))
@@ -303,9 +317,12 @@ def geometry_parts(node, target):
 def features(path):
     return json.loads(Path(path).read_text())['features']
 
-def edge(plane):
+def edge(plane, land=None):
     line = cv2.compare(plane[:, 1:], plane[:, :-1], cv2.CMP_NE)
     row = cv2.compare(plane[1:, :], plane[:-1, :], cv2.CMP_NE)
+    if land is not None:
+        line &= land[:, :-1] & land[:, 1:]
+        row &= land[:-1, :] & land[1:, :]
     mark = np.zeros_like(plane, dtype=np.uint8)
     mark[:, :-1] = line
     mark[:-1, :] = cv2.bitwise_or(mark[:-1, :], row)
@@ -326,6 +343,13 @@ def tint(image, color, mask, maximum):
         return image
     weight = mask.astype('float32')[:, :, None] / 255
     return np.clip(image * (1 - weight) + np.asarray(color) * weight, 0, 255).astype('uint8')
+
+
+@lru_cache(maxsize=1)
+def romanian_geography():
+    with np.load(HERE / 'romania-geography.npz') as data:
+        return dict(data)
+
 
 class EastMap:
     def __init__(self, width=1436, height=968):
@@ -349,6 +373,58 @@ class EastMap:
     def project(self, lon, lat):
         x,y = CRS.transform(lon,lat)
         return x/self.metres+self.width/2, self.height/2-y/self.metres
+
+    @cached_property
+    def romanian_layers(self):
+        """Register the regional survey to the same projection as this atlas."""
+        survey = romanian_geography()
+        left, top = map(int, survey['bounds'][:2])
+        scale = self.metres / 2630
+        x = (self.xx - self.width / 2) * scale + 718 - left
+        y = (self.yy - self.height / 2) * scale + 484 - top
+        return {
+            key: cv2.remap(layer, x, y, cv2.INTER_NEAREST)
+            for key, layer in survey.items() if key != 'bounds'
+        }
+
+    def apply_romanian_borders(self, owner, ukraine):
+        border = self.romanian_layers
+        romanian_core = border['romania'] != 0
+        bulgaria = border['bulgaria'] != 0
+        surveyed_ukraine = border['ukraine'] != 0
+        transfer = border['handover'] != 0
+
+        # Replace older occupation outlines before assigning the dated districts.
+        owner[surveyed_ukraine & np.isin(owner, (ROM, HUN))] = UKR
+        owner[romanian_core] = ROM
+        owner[bulgaria] = BUL
+        owner[(border['hungarian_romania'] | border['hungarian_ukraine']) != 0] = HUN
+        owner[transfer] = ROM
+        return (ukraine & ~(romanian_core | bulgaria)) | surveyed_ukraine | transfer
+
+    @cached_property
+    def caucasus_registration(self):
+        """Project the released political outlines onto this map's pixel grid."""
+        with np.load(HERE / 'south-caucasus-ownership.npz') as survey:
+            left, top = map(int, survey['origin'])
+            roles = survey['roles'].tolist()
+            owner = survey['owner']
+        scale = self.metres / 2630
+        x = (self.xx - self.width / 2) * scale + 718 - left
+        y = (self.yy - self.height / 2) * scale + 484 - top
+        ids = cv2.remap(owner, x, y, cv2.INTER_NEAREST)
+        lookup = np.zeros(len(roles), dtype='uint8')
+        for name in ('TUR', 'CAU', 'ARM', 'IRN'):
+            lookup[roles.index(name)] = globals()[name]
+        return lookup[ids]
+
+    def apply_caucasus_borders(self, territory):
+        registered = self.caucasus_registration
+        observed = registered != 0
+        territory[observed] = registered[observed]
+        port = self._shape(BATUMI_PORT_DISTRICT, .42)
+        territory[port] = TUR
+        return port
 
     def _path(self, coord):
         values = np.asarray(coord)
@@ -479,6 +555,8 @@ class EastMap:
                 if 0<=x<self.width and 0<=y<self.height:
                     territory[y,x] = lookup[survey[source_y,source_x]]
                     ukr[y,x] = True
+        belarus = country['BLR']
+        ukr = self.apply_romanian_borders(territory, ukr) & ~belarus
         historical_reich=np.zeros_like(territory)
         for feature in features(HERE/'germany-1937.geojson'):
             geometry=feature['geometry']
@@ -487,7 +565,7 @@ class EastMap:
         # Galicia follows the existing Ukrainian settlement. Everywhere else
         # Poland inherits the registered General Government alone.
         polbase = (territory == POL0) & ~ukr
-        baltic=(country['EST']|country['LVA']|country['LTU']) & ~germany_1937
+        baltic=(country['EST']|country['LVA']|country['LTU']) & ~germany_1937 & ~belarus
         baltic &= np.isin(territory,(REICH,MOS,OST))
         memel = add([(20.76,55.80),(21.04,55.84),(21.31,55.82),(21.47,55.55),
                      (21.70,55.36),(22.05,55.17),(22.21,55.08),(21.61,54.98),(20.78,55.15)])
@@ -497,13 +575,11 @@ class EastMap:
         romzone=(territory==ROM)&ukr
         hunzone=(territory==HUN)&ukr
         ukr_accession = ukr & ~romzone & ~hunzone
-        batum=add([(41.48,41.635),(41.54,41.71),(41.61,41.743),(41.71,41.726),
-                   (41.76,41.65),(41.73,41.565),(41.59,41.54),(41.49,41.57)],.42)
-        territory[batum]=TUR
+        batum = self.apply_caucasus_borders(territory)
 
         return territory,dict(ukr=ukr,ukr_accession=ukr_accession,pol=polbase,mos=territory==MOS,
             crimea=crimea,got=gotland,rom=romzone,hun=hunzone,batum=batum,
-            fin=territory==FIN,rus=country['RUS'] | kuban,blr=country['BLR'],est=country['EST'] & baltic & ~country['LVA'],
+            fin=territory==FIN,rus=(country['RUS'] & ~belarus) | kuban,blr=belarus,est=country['EST'] & baltic & ~country['LVA'],
             lva=country['LVA'] & baltic & ~country['LTU'],ltu=ltu,ltu_handover=ltu_handover,baltic=baltic,memel=memel,
             reich_1937=germany_1937)
 
@@ -595,11 +671,10 @@ class EastMap:
         for date, limits in north_limits.items():
             north = profile(l, lowlands, limits)
             stage[f'lowlands:{date}'] = eligible & (a + self.campaign.relief < north)
-        # The Brest district retains its prewar administration until September 23.
-        # It stays connected to the German-held areas northeast of the General Government.
+        # Keep Brest connected to the German-held northeast pending the civil settlement.
         pol = self.domains['pol']
         brest_district = (a >= 51.98 + .10*np.sin((l-23.7)*5.1)) & (l >= 23.38 + .11*np.sin((a-52)*5.3))
-        pre_treaty = pol & ~brest_district
+        pre_treaty = pol & ~brest_district & ~self.domains['blr']
         stage['lublin'] = f([(22.13,51.05),(22.09,51.40),(22.20,51.81),(22.80,52.10),(23.6,52.29),
                              (24.21,51.83),(24.35,50.83),(23.14,50.56),(22.53,50.64)],1.1) & pre_treaty
         pl_lat = (49.35, 50.1, 50.75, 51.35, 51.76, 52.41, 53.08, 53.80, 54.52, 54.88)
@@ -645,7 +720,6 @@ class EastMap:
             owner[adjoining & d['rus'] & (owner == UKR)] = ANNEX
             if date >= BELARUS_HANDOVER:
                 owner[b['toropets']] = MOS
-                owner[b['belarus']] = CLIENT
 
         dnieper_at = bisect_right(DNIEPER_DATES, date) - 1
         if dnieper_at >= 0:
@@ -683,22 +757,25 @@ class EastMap:
             if date >= day and (role == POL or date < '1977.09.23'):
                 owner[b[city]] = role
         if date >= '1977.09.23':
-            owner[d['pol']] = POL
+            owner[d['pol'] & ~d['blr']] = POL
         if date >= '1977.09.28':
             eastern_districts = d['rus'] & ~d['ukr'] & (self.territory == UKR)
             owner[eastern_districts & (owner == MIL)] = ANNEX
-        self._apply_ukrainian_settlement(owner, date)
-        if date >= '1978.10.01':
+        self._apply_eastern_settlements(owner, date)
+        if date >= BATUMI_HANDOVER:
             owner[d['batum']] = BATUM
         if date >= KAZAKH_ACCESSION:
             owner[self.territory==KAZ] = KAZSSR
         return owner
 
-    def _apply_ukrainian_settlement(self, owner, date):
+    def _apply_eastern_settlements(self, owner, date):
         if date >= '1977.10.02':
             owner[self.domains['ukr_accession']] = UKSSR
-        if date >= ROMANIAN_HANDOVER:
-            owner[self.domains['rom']] = UKSSR
+        if date >= BELARUS_FINAL_HANDOVER:
+            owner[self.domains['blr']] = CLIENT
+        elif date >= BELARUS_HANDOVER:
+            owner[self._battle_domains()['belarus']] = CLIENT
+        owner[self.domains['rom']] = UKSSR if date >= ROMANIAN_HANDOVER else ROM
 
     @lru_cache(maxsize=3)
     def sector_stages(self, sector):
@@ -823,7 +900,7 @@ class EastMap:
             owner[volga & self.domains['rus']] = ANNEX
         # The civil settlement also governs the west bank of the Kerch Strait,
         # where the Ukrainian and southern campaign layers meet.
-        self._apply_ukrainian_settlement(owner, date)
+        self._apply_eastern_settlements(owner, date)
         return owner
 
     @lru_cache(maxsize=6)
@@ -902,6 +979,10 @@ class EastMap:
             if source < ROMANIAN_HANDOVER <= target and new == UKSSR:
                 # A signed transfer takes effect in a single frame.
                 thresholds[self.domains['rom'][tile]] = 1.0
+            if source < BELARUS_FINAL_HANDOVER <= target and new == CLIENT:
+                thresholds[self.domains['blr'][tile]] = 1.0
+            if source < BATUMI_HANDOVER <= target and new == BATUM:
+                thresholds[self.domains['batum'][tile]] = 1.0
             ys,xs=np.nonzero(destination)
             groups.append((ys,xs,thresholds[ys,xs],new))
         return tile,groups
@@ -999,7 +1080,7 @@ class EastMap:
         cv2.copyTo(water,cv2.compare(self.land,115,cv2.CMP_LT),body)
         self._brush(body,self.grid,(131,146,139),45)
         self._brush(body,self.rivers,RIVER_INK,132,core=RIVER_OPACITY)
-        self._brush(body,self.coastline,(75,119,137),161)
+        self._brush(body,self.coastline,COAST_INK,127,core=.24)
         if date>=KAZAKH_ACCESSION:
             ordinal = (self.xx+self.yy*2)%13
             hatch = owner==KAZSSR
@@ -1014,15 +1095,15 @@ class EastMap:
         faction=frontier_group[owner]
         dry=(self.land>172).astype('uint8')*255
         sovereign = np.where(np.isin(owner,(MIL,KAZSSR,ANNEX,BATUM)),FREE,owner).astype('uint8')
-        national=cv2.bitwise_and(edge(sovereign),dry)
+        national=edge(sovereign,dry)
         dividing_line=cv2.bitwise_and(self._combat_contact(owner,faction,opposing_ids),dry)
         if '1975.07.14'<=date<'1977.09.05':
             national &= cv2.bitwise_not(dividing_line)
         if date>=KAZAKH_ACCESSION:
-            republican_edge = edge(np.uint8(owner==KAZSSR))
+            republican_edge = edge(np.uint8(owner==KAZSSR),dry)
             fellow_republics = np.uint8(np.isin(owner,(FREE,MIL,ANNEX)))*255
             adjacent = cv2.dilate(fellow_republics,np.ones((3,3),'uint8'))
-            shared = cv2.bitwise_and(cv2.bitwise_and(republican_edge,adjacent),dry)
+            shared = cv2.bitwise_and(republican_edge,adjacent)
             national = cv2.bitwise_and(national,cv2.bitwise_not(shared))
         # 同属德方的辖区只留浅线，便于辨认还连通的德控陆地。
         internal = np.uint8(np.isin(owner,GERMAN_IDS))
@@ -1071,8 +1152,8 @@ class EastMap:
                 retired = cv2.dilate(np.uint8(settled), np.ones((3,3),'uint8')) != 0
                 dotted[retired] = 0
             self._brush(body,np.uint8(dotted),(230,192,113),183)
-        if '1978.06.21'<=date<'1978.10.01':
-            dashed=edge(self.domains['batum'].astype('uint8'))*((self.xx+self.yy)%6<3)*(self.land>172)
+        if '1978.06.21'<=date<BATUMI_HANDOVER:
+            dashed=edge(self.domains['batum'].astype('uint8'),dry)*((self.xx+self.yy)%6<3)
             self._brush(body,np.uint8(dashed),(239,197,121),255)
         return Image.fromarray(body)
 

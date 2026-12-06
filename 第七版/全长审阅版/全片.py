@@ -94,7 +94,7 @@ def atlantic_base():
         _,y=xy(-20,k);d.line((0,y,MW,y),fill='#1b3941')
     for poly in json.loads(gzip.decompress((HERE/'北大西洋海岸.json.gz').read_bytes())):
         for i,ring in enumerate(poly):
-            d.polygon([xy(*p[:2]) for p in ring],fill='#434e49' if i==0 else '#10252d',outline='#70877e')
+            d.polygon([xy(*p[:2]) for p in ring],fill='#434e49' if i==0 else '#10252d',outline=e.COAST_INK)
     for s,lon,lat in [('爱尔兰',-8.1,53.4),('大不列颠',-2.1,54.5),('冰岛',-18.1,64.0)]:
         tx(d,xy(lon,lat),s,22,INK,'r','mm',stroke_width=2,stroke_fill='#263536')
     cx,cy=xy(-16,56.25)

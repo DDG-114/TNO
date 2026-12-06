@@ -15,14 +15,14 @@ import subprocess
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from eastmap import CONTROL_DATES, PERIPHERAL_DATES
+from eastmap import BELARUS_FINAL_HANDOVER, CAUCASUS_HANDOVER, CAUCASUS_VIEW_PAD, CONTROL_DATES, PERIPHERAL_DATES
 from front_motion import Motion, campaign_clock, plan, plan_peripheral
 from dispatch_edit import dispatch_frames, track_cues
 from peripheral_south import BLACK_SEA_LINK
 from film_ui import BG, PANEL, EDGE, FAINT, INK, MUTED, MAP_XY, FONT, SANS, MONO, font, wrap, plaque, date_strip
 
 HERE = Path(__file__).resolve().parent
-GAME = next(p for p in HERE.parents if (p / '素材库/档案影像/伏尔加回声').is_dir())
+GAME = next((p for p in HERE.parents if (p / '素材库/档案影像/伏尔加回声').is_dir()), HERE.parents[2])
 MANUSCRIPT = HERE / 'screenplay-full-front.md'
 SEGMENTS = HERE / 'segments-ukraine-treaty'
 ARCHIVES = GAME / '素材库/档案影像/伏尔加回声'
@@ -149,6 +149,7 @@ LUTSK = (24.47, 50.11, 277)
 POLAND = (21.21, 51.43, 303)
 SILESIA = (18.80, 50.26, 222)
 BALTIC = (27.84, 57.90, 346)
+BELARUS = (27.82, 53.70, 310)
 BLACK_SEA = (35.03, 43.68, 355)
 BATUMI = (41.56, 41.60, 190)
 TIKHVIN = (34.15, 59.50, 250)
@@ -403,7 +404,7 @@ def action_alert(canvas: Image.Image, date: str, report: int, *, cities_only=Fal
         draw.line(wing, fill=(168,216,204), width=2, joint='curve')
 
 
-# The same camera and political plate are used at declaration, signature and handover.
+# The declaration and treaty views share the production map's political registration.
 CAUCASUS_BULLETINS = {
     ('1975.07.14', 1): '苏联向高加索专员辖区宣战',
     ('1977.09.18', 2): '德国签署全辖移交协议',
@@ -416,7 +417,7 @@ CAUCASUS_BULLETINS = {
 def caucasus_atlas():
     from eastmap import EastMap
     # Fixed scale with a taller canvas exposes the registered southern border.
-    return EastMap(MAP_SIZE[0], MAP_SIZE[1] + 160)
+    return EastMap(MAP_SIZE[0], MAP_SIZE[1] + 2 * CAUCASUS_VIEW_PAD)
 
 
 @lru_cache(maxsize=4)
@@ -424,14 +425,23 @@ def caucasus_view(beat_index: int, report: int, palette=None) -> Image.Image:
     return draw_caucasus_view(beat_index, report, palette=palette)
 
 
-def draw_caucasus_view(beat_index: int, report: int, **paint_options) -> Image.Image:
+def draw_caucasus_view(beat_index: int, report: int, *, source=None, **paint_options) -> Image.Image:
     day = BEATS[beat_index].date
-    source = caucasus_atlas()
+    if source is None:
+        source = caucasus_atlas()
     frame = REPORT_TIMES[day][report]
     owner = source.control(day).copy()
     offset = (source.height - MAP_SIZE[1]) // 2
     owner[offset:offset + MAP_SIZE[1]] = screen_control(beat_index, frame)
-    tile = (746, 652, 1402, 1070)
+    if (day, report) in {('1977.09.18', 2), (CAUCASUS_HANDOVER, 2)}:
+        tile = (1013, 868, 1359, 1082)
+        places = (('batumi', -5, -4, 'rb'), ('tbilisi', 6, -4, 'lb'), ('baku', 5, -3, 'lb'),
+                  ('yerevan', -6, 5, 'rt'), ('nakhchivan', 5, -4, 'lb'))
+    else:
+        tile = (746, 652, 1402, 1070)
+        places = (('astrakhan', -6, -6, 'rb'), ('grozny', -5, -5, 'rb'),
+                  ('sochi', -5, -5, 'rb'), ('batumi', -6, 4, 'rt'), ('tbilisi', 6, -4, 'lb'),
+                  ('baku', -6, 5, 'rt'), ('yerevan', 6, 4, 'lt'))
     w, h = VIEW_SIZE
     map_height = round((tile[3] - tile[1]) * w / (tile[2] - tile[0]))
     map_image = source._paint(owner, day, **paint_options).crop(tile).resize(
@@ -439,12 +449,7 @@ def draw_caucasus_view(beat_index: int, report: int, **paint_options) -> Image.I
     image = Image.new('RGB', VIEW_SIZE, PANEL)
     image.paste(map_image, (0, 0))
     draw = ImageDraw.Draw(image)
-    for name, dx, dy, anchor in (
-        ('astrakhan', -6, -6, 'rb'), ('grozny', -5, -5, 'rb'),
-        ('sochi', -5, -5, 'rb'), ('batumi', -6, 4, 'rt'),
-        ('tbilisi', 6, -4, 'lb'), ('baku', -6, 5, 'rt'),
-        ('yerevan', 6, 4, 'lt'),
-    ):
+    for name, dx, dy, anchor in places:
         label, lon, lat, *_ = CITIES[name]
         x, y = source.project(lon, lat)
         x = round((x - tile[0]) * w / (tile[2] - tile[0]))
@@ -515,6 +520,11 @@ def ukraine_settlement_view(beat_index: int, report: int, palette=None) -> Image
     source = atlas()
     tick = REPORT_TIMES[day][report]
     owner = screen_control(beat_index, tick)
+    return ukraine_settlement_chart(source, source._paint(owner, day, palette=palette), day, report)
+
+
+def ukraine_settlement_chart(source, plate: Image.Image, day: str, report: int) -> Image.Image:
+    """Crop the eastern treaty view from the same plate as the overview."""
     left, top, right, bottom = 418, 514, 825, 782
     places = (
         ('kyiv', 5, 0, 'lm'), ('uzhhorod', 5, -4, 'lb'),
@@ -530,7 +540,7 @@ def ukraine_settlement_view(beat_index: int, report: int, palette=None) -> Image
     width, height = VIEW_SIZE
     scale = width / (right-left)
     chart_height = round((bottom-top) * scale)
-    plate = source._paint(owner, day, palette=palette).crop((left,top,right,bottom))
+    plate = plate.crop((left,top,right,bottom))
     image = Image.new('RGB', VIEW_SIZE, PANEL)
     image.paste(plate.resize((width,chart_height), Image.Resampling.LANCZOS))
     draw = ImageDraw.Draw(image)
@@ -545,6 +555,36 @@ def ukraine_settlement_view(beat_index: int, report: int, palette=None) -> Image
     draw.text((12,(chart_height+height)//2),UKRAINE_BULLETINS[day,report],
               font=font(FONT,16),fill=INK,anchor='lm')
     return image
+
+
+def belarus_settlement_chart(source, plate: Image.Image) -> Image.Image:
+    lon, lat, width = BELARUS
+    x, y = source.project(lon, lat)
+    height = round(width * VIEW_SIZE[1] / VIEW_SIZE[0])
+    left, top = round(x - width / 2), round(y - height / 2)
+    image = plate.crop((left, top, left + width, top + height)).resize(
+        VIEW_SIZE, Image.Resampling.LANCZOS)
+    draw = ImageDraw.Draw(image)
+    for key, dx, dy, anchor in (
+        ('grodno', 6, -5, 'lb'), ('brest', 7, 3, 'lt'), ('minsk', -7, -3, 'rb'),
+        ('vitebsk', -6, -5, 'rb'), ('orsha', -6, 5, 'rt'),
+    ):
+        name, lon, lat, *_ = CITIES[key]
+        x, y = source.project(lon, lat)
+        x = round((x - left) * VIEW_SIZE[0] / width)
+        y = round((y - top) * VIEW_SIZE[1] / height)
+        draw.ellipse((x-3, y-3, x+3, y+3), fill=PALE, outline=BG)
+        draw.text((x+dx, y+dy), name, font=font(FONT, 16), fill=PALE, anchor=anchor,
+                  stroke_width=1, stroke_fill=BG)
+    return image
+
+
+@lru_cache(maxsize=2)
+def belarus_settlement_view(palette=None) -> Image.Image:
+    source = atlas()
+    day = BELARUS_FINAL_HANDOVER
+    plate = source._paint(source.control(day), day, palette=palette)
+    return belarus_settlement_chart(source, plate)
 
 
 def regional_view(main_map: Image.Image, date: str, report: int, *, cities_only=False) -> Image.Image:
@@ -587,9 +627,10 @@ def show_district_border(detail: Image.Image, tile: tuple[int, int, int, int], *
 
 class ArchiveReader:
     def __init__(self, name: str):
-        self.video = cv2.VideoCapture(str(ARCHIVES / name))
+        path = ARCHIVES / name
+        self.video = cv2.VideoCapture(str(path))
         if not self.video.isOpened():
-            raise RuntimeError(f'Cannot open archive {name}')
+            raise RuntimeError(f'Cannot open archive {path}')
         self.rate = self.video.get(cv2.CAP_PROP_FPS)
         self.last = None
         self.index = -1
@@ -655,6 +696,8 @@ def local_view(shot: Shot, frame: int, base: Image.Image, motion: Motion | None,
         return polish_settlement_view(shot.beat, shot.report, palette)
     if key in CAUCASUS_BULLETINS:
         return caucasus_view(shot.beat, shot.report, palette)
+    if key == (BELARUS_FINAL_HANDOVER, 0):
+        return belarus_settlement_view(palette)
     if key in CUES:
         cues = (*REPORT_TIMES[stamp], beat.end)
         start, end = cues[shot.report:shot.report + 2]

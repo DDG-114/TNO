@@ -101,11 +101,20 @@ def verify():
         assert np.all(screen(tick)[homeland] == e.ANNEX), ('partial handover', tick)
     neighbors = dry & np.isin(atlas.territory, (e.ARM, e.TUR, e.IRN))
     assert np.array_equal(screen(handover)[neighbors], atlas.territory[neighbors])
-    assert at(screen(f.REPORT_TIMES['1978.10.01'][0]),'batumi') == e.BATUM
+    port_frame = f.REPORT_TIMES[e.BATUMI_HANDOVER][0]
+    port = atlas.domains['batum'] & dry
+    assert np.array_equal((screen(port_frame-1) != screen(port_frame)) & dry, port)
+    assert at(screen(port_frame),'batumi') == e.BATUM
+    for city in ('kobuleti', 'keda', 'nakhchivan'):
+        assert all(at(screen(tick),city) == e.TUR for tick in (handover-1,handover,port_frame)), city
     extended = f.caucasus_atlas()
     district = (extended.territory == e.CAU) & (extended.land > 115)
     assert district.any() and not any(a.any() for a in (district[0], district[-1], district[:,0], district[:,-1]))
     assert np.all(extended.control('1977.10.04')[district] == e.ANNEX)
+    extended_end = extended.control(e.BATUMI_HANDOVER)
+    for city in ('kobuleti', 'keda', 'nakhchivan'):
+        x,y=map(round,extended.project(*e.CITIES[city][1:3]))
+        assert extended_end[y,x] == e.TUR, city
     for city,owner in (('tbilisi',e.ANNEX),('baku',e.ANNEX),('poti',e.ANNEX),('yerevan',e.ARM),
                        ('batumi',e.TUR),('krasnodar',e.ANNEX),
                        ('grozny',e.ANNEX),('sochi',e.ANNEX),('vladikavkaz',e.ANNEX)):

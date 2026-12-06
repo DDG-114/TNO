@@ -52,8 +52,11 @@ class Atlas(ReviewAtlas):
         return t,d
 
 def init(ref,font,atlas_type=Atlas):
-    e.CJK=str(Path(os.environ['WINDIR'])/'Fonts/msyh.ttc')
-    e.LATIN=str(Path(os.environ['WINDIR'])/'Fonts/consola.ttf')
+    if os.name == 'nt':
+        import detail6
+        e.CJK=str(Path(os.environ['WINDIR'])/'Fonts/msyh.ttc')
+        e.LATIN=str(Path(os.environ['WINDIR'])/'Fonts/consola.ttf')
+        detail6.FONT,detail6.MONO=e.CJK,e.LATIN
     film.FONT=film_ui.FONT=font;cv2.setNumThreads(1)
     a=atlas_type(plate(ref,0),plate(ref,45))
     film.atlas=lambda:a
@@ -87,8 +90,7 @@ class Film:
         at=self.original_clock(bisect_right(cut.STARTS,45*cut.FPS)-1,45*cut.FPS)
         self.orig=film.screen_control(bisect_right(FACES,at)-1,at)
         self.w=DF._window(a); self.region=bs.geography('don')[0]
-        # Transferred land inherits local relief from the original wartime frame.
-        pal=np.asarray(war_entry.WARTIME_PALETTE,dtype='i2')
+        # Remove the filmed city labels from the reference used for archival compositing.
         roi=np.zeros((HEIGHT,WIDTH),'u1')
         for _,lon,lat,_,_ in e.CITIES.values():
             x,y=map(round,a.project(lon,lat))
@@ -97,8 +99,6 @@ class Film:
         letters=roi & (np.uint8((p[:,:,1]>121)&(p[:,:,2]>107)&(p[:,:,0]>126))*255)
         letters=cv2.dilate(letters,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
         self.clean=cv2.inpaint(p,letters,4,cv2.INPAINT_TELEA)
-        residue=np.median(self.clean.astype('i2')-pal[self.orig],axis=2)
-        a.shade=np.clip(cv2.medianBlur(residue.astype('float32'),3),-23,26).astype('i2')
         pre=cv2.medianBlur(self.clean,7).astype('i2')
         self.cold=(pre[:,:,0]<pre[:,:,1]+4)&(pre[:,:,0]>=24)&(a.land>115)&a.domains['rus']&(a.lon>30)&(a.lon<55)
     @lru_cache(6)

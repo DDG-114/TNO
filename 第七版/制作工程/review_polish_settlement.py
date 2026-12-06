@@ -27,7 +27,7 @@ STAGES = (
     ('1977.09.05', 0, '停火时的控制区',
      ('波方控制府内大部，布列斯特仍由德方管理。', '卡托维兹与拉蒂博尔处于苏军临时军占。')),
     ('1977.09.23', 1, '撤军与民政交接',
-     ('卡托维兹、拉蒂博尔归德，布列斯特交波方。', '利沃夫所在的东加利西亚依乌克兰条款交接。')),
+     ('波方接收议定各县，布列斯特待白方接收。', '卡托维兹、拉蒂博尔归德，利沃夫依乌方条款交接。')),
 )
 # Offset type and city markers separately so neighbouring Silesian and coastal
 # cities stay legible at the same zoom as the three maps.
@@ -118,7 +118,8 @@ def board(target):
         else:
             polish=(owner==e.POL) & (atlas.land>115)
             assert polish.any() and np.all(original[polish])
-            assert all(state_at(atlas,owner,c)==e.POL for c in ('warsaw','krakow','lublin','brest'))
+            assert all(state_at(atlas,owner,c)==e.POL for c in ('warsaw','krakow','lublin'))
+            assert state_at(atlas,owner,'brest')==e.POL0
             assert all(state_at(atlas,owner,c)==e.REICH for c in ('ratibor','katowice','gdansk','gdynia','poznan','lodz'))
             assert state_at(atlas,owner,'lviv') in (e.MIL,e.UKA,e.UKSSR)
         x=MARGIN+i*(TILE[0]+GUTTER)

@@ -15,6 +15,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from shapely.geometry import box, shape
 
+from eastmap import COAST_INK
+
 ROOT = Path(__file__).resolve().parent.parent.parent / "制作工程"
 DATA = ROOT / "cartography-data"
 FUSION = ROOT / "fonts" / "fusion-pixel-12px-proportional-zh_hans.otf"
@@ -31,7 +33,6 @@ YDEG = XDEG / cos(radians(54))
 SEA, INK = (16, 33, 41), (13, 26, 31)
 TEAL, AMBER, IVORY = (140, 226, 213), (241, 174, 119), (226, 223, 181)
 GRID, DIM, PAPER = (44, 66, 71), (135, 157, 157), (216, 232, 220)
-COAST = (130, 152, 145)
 PORTS = {"galway": (-9.046, 53.27), "clyde": (-4.72, 55.94)}
 # Fixed broad areas; icon positions are diagrammatic and never show tracks.
 SEA_MARKS = {
@@ -181,9 +182,9 @@ def _plate(scale):
         if lat in (50, 54, 58):
             pen.label((4, y-9), f"{lat}°N", DIM, 7.5, mono=True)
     for outer, holes in _land_rings():
-        pen.line(outer, COAST, .75)
+        pen.line(outer, COAST_INK, .75)
         for ring in holes:
-            pen.line(ring, COAST, .5)
+            pen.line(ring, COAST_INK, .5)
     rock = _project(-13.69, 57.60)
     pen.circle(rock, 1.25, DIM, True)
     pen.box((0, 0, W, TOP-1), INK)
@@ -241,7 +242,7 @@ def _galicia_inset(pen):
     gp = Pen(patch, pen.scale)
     for outer, holes in _land_rings(True):
         gp.polygon(outer, (54, 73, 69))
-        gp.line(outer, COAST, .75)
+        gp.line(outer, COAST_INK, .75)
         for ring in holes:
             gp.polygon(ring, SEA)
     port = (12+(-8.40+11.4)*21.2, 190+(44.35-43.36)*29.3)
