@@ -20,6 +20,7 @@ import 生成视频 as cut
 import battle_screen as bs
 import war_entry
 import north_atlantic_revision as atl
+from north_atlantic import ROCKALL, crop_relief
 
 W,H=1600,900
 MW,MH=1080,728
@@ -87,19 +88,35 @@ def coast_file(path):
 @lru_cache(None)
 def atlantic_base():
     im=Image.new('RGB',(MW,MH),'#10252d');d=ImageDraw.Draw(im)
-    def xy(lon,lat):return ((lon+33)*29.8,(62-lat)*53.8)
+    west, north, xscale, yscale = -33, 62, 29.8, 53.8
+    def xy(lon, lat):
+        return (lon - west) * xscale, (north - lat) * yscale
     for k in range(-30,6,5):
         x,_=xy(k,55);d.line((x,0,x,MH),fill='#1b3941')
     for k in range(46,63,2):
         _,y=xy(-20,k);d.line((0,y,MW,y),fill='#1b3941')
-    for poly in json.loads(gzip.decompress((HERE/'北大西洋海岸.json.gz').read_bytes())):
-        for i,ring in enumerate(poly):
-            d.polygon([xy(*p[:2]) for p in ring],fill='#434e49' if i==0 else '#10252d',outline=e.COAST_INK)
-    for s,lon,lat in [('爱尔兰',-8.1,53.4),('大不列颠',-2.1,54.5),('冰岛',-18.1,64.0)]:
+    with gzip.open(HERE/'北大西洋海岸.json.gz', 'rt', encoding='utf-8') as coast:
+        rings = [[[xy(*point[:2]) for point in ring] for ring in poly]
+                 for poly in json.load(coast)]
+    mask = Image.new('L', im.size)
+    land = ImageDraw.Draw(mask)
+    for outer, *holes in rings:
+        land.polygon(outer, fill=255)
+        for ring in holes:
+            land.polygon(ring, fill=0)
+    bounds = (west, north - MH / yscale, west + MW / xscale, north)
+    relief = np.asarray(crop_relief(bounds, im.size), dtype='float32')
+    shade = (relief - 190) * .24
+    terrain = np.clip(shade[..., None] + (57, 77, 74), 0, 255).astype('uint8')
+    im.paste(Image.fromarray(terrain), mask=mask)
+    for poly in rings:
+        for ring in poly:
+            d.line(ring, fill=e.COAST_INK)
+    for s,lon,lat in [('爱尔兰岛',-8.1,53.4),('大不列颠岛',-2.1,54.5)]:
         tx(d,xy(lon,lat),s,22,INK,'r','mm',stroke_width=2,stroke_fill='#263536')
-    cx,cy=xy(-16,56.25)
-    for r in (11,23):d.ellipse((cx-r,cy-r,cx+r,cy+r),outline='#bba07b',width=2)
-    tx(d,(cx+33,cy),'罗科尔海台',24,GOLD,'h','lm')
+    cx,cy=xy(*ROCKALL)
+    d.ellipse((cx-2,cy-2,cx+2,cy+2),fill=GOLD)
+    tx(d,(cx-12,cy),'罗科尔礁',24,GOLD,'h','rm')
     tx(d,(56,493),'N O R T H   A T L A N T I C',25,'#689399','m')
     tx(d,(57,532),'北 大 西 洋',36,'#9cbcb8','s')
     return im

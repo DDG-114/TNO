@@ -284,8 +284,9 @@ SETTLEMENTS = {
 }
 
 
-def screen_control(beat: int, frame: int) -> np.ndarray:
-    campaign = atlas()
+def screen_control(beat: int, frame: int, *, campaign=None) -> np.ndarray:
+    if campaign is None:
+        campaign = atlas()
     stamp = BEATS[beat].date
     center, north, south, volga = (motion_at(frame,track) for track in range(len(MOTION_TRACKS)))
     if center:

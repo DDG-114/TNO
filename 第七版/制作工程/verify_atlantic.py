@@ -37,7 +37,9 @@ def verify():
         main = film.composition(shot, start)
         x, y = film.VIEW_XY
         inset = main.crop((x, y, x + film.VIEW_SIZE[0], y + film.VIEW_SIZE[1]))
-        if key in CUES:
+        if key == (film.BELARUS_FINAL_HANDOVER, 0):
+            compare(inset, film.belarus_settlement_view(), key)
+        elif key in CUES:
             compare(inset, render(*key, progress=0), key)
         elif key in CRISIS_DIPLOMACY:
             compare(inset, diplomatic(*key), key)
@@ -52,7 +54,7 @@ def verify():
         if previous is not None:
             assert ImageChops.difference(previous, ready).getbbox(), key
         previous = ready
-    print('Verified all 19 sea bulletins, 11 political cutaways, and the Palanga report on production frames.')
+    print('Verified 18 sea charts, 11 political cutaways, and the Belarus and Palanga reports on production frames.')
     print('Sea chart states:', dict(Counter(c.phase for c in CUES.values())))
 
 

@@ -25,7 +25,14 @@ from 替换电讯标题 import X as EVENTS_X, Y as EVENTS_Y, heading_patch
 FF=imageio_ffmpeg.get_ffmpeg_exe()
 SAMPLE=10
 FPS=30
-TIMELINE_BOX = (0, 0, film.MAP_XY[0] + film.MAP_SIZE[0] + 10, film.MAP_XY[1] - 2)
+MAP_LEFT, MAP_Y = film.MAP_XY
+MAP_WIDTH, MAP_HEIGHT = film.MAP_SIZE
+MAP_RIGHT = MAP_LEFT + MAP_WIDTH
+MAP_TOP = 17
+NORTH_HEIGHT = MAP_Y - MAP_TOP
+NORTH_BLEND = 48
+NORTH_SEAM = Image.fromarray(np.linspace(255, 0, NORTH_BLEND, dtype='uint8')[:, None]).resize(
+    (MAP_WIDTH, NORTH_BLEND), Image.Resampling.NEAREST)
 CUR=tuple(cut.STARTS)+(cut.TOTAL,)
 BEGIN=tuple(next(i for i,c in enumerate(cut.CUES) if c.chapter==ch) for ch in range(1,8))+(len(cut.CUES),)
 DON_IND=frozenset(ref.IND)
@@ -56,6 +63,23 @@ def clock(k):
     c=cut.CUES[i];frac=(k-CUT[i])/(CUT[i+1]-CUT[i])
     old=c.start+int(frac*(c.end-c.start))
     return i,old
+
+def extend_main_map(image, north):
+    # Replace the retired time strip and join the map at its original scale.
+    image.paste(film.BG, (0, 0, MAP_RIGHT + 10, MAP_Y))
+    image.paste(north.crop((0, 0, MAP_WIDTH, NORTH_HEIGHT)), (MAP_LEFT, MAP_TOP))
+    overlap = north.crop((0, NORTH_HEIGHT, MAP_WIDTH, NORTH_HEIGHT + NORTH_BLEND))
+    image.paste(overlap, (MAP_LEFT, MAP_Y), NORTH_SEAM)
+
+    left, right, top = MAP_LEFT - 2, MAP_RIGHT + 1, MAP_TOP - 2
+    join = MAP_Y + 6
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((left, top, MAP_LEFT - 1, join), fill=film.BG)
+    draw.rectangle((MAP_RIGHT, top, right, join), fill=film.BG)
+    draw.polygon([(left, top), (left + 6, top), (left, top + 6)], fill=film.BG)
+    draw.polygon([(right, top), (right - 6, top), (right, top + 6)], fill=film.BG)
+    draw.line([(left, join), (left, top + 6), (left + 6, top),
+               (right - 6, top), (right, top + 6), (right, join)], fill=film.EDGE)
 
 def score(sf,out):
     import 剪辑配乐 as s
@@ -123,6 +147,20 @@ def atlas_with_polish_outline(path):
             return owner,domains
     return RegisteredAtlas
 
+class PaddedAtlas(ref.ReviewAtlas):
+    def _jurisdictions(self):
+        owner, domains = super()._jurisdictions()
+        # The archived political map fixes the northern extent of Moskowien.
+        # The review atlas's approximate eastern boundary extends beyond it.
+        with np.load(e.HERE / 'tno-prewar-ownership.npz') as survey:
+            moskowien = survey['roles'].tolist().index('MOS')
+            first_row = np.flatnonzero(np.any(survey['owner'] == moskowien, axis=1))[0]
+        registered_y = (self.yy - self.height / 2) * self.metres / 2630 + MAP_HEIGHT / 2
+        north = domains['mos'] & (registered_y < first_row)
+        owner[north] = e.FREE
+        domains['mos'][north] = False
+        return owner, domains
+
 class Film:
     def __init__(self,source,font,outline=None):
         self.a=ref.init(source,font,atlas_with_polish_outline(outline) if outline else ref.Atlas)
@@ -144,8 +182,40 @@ class Film:
         bs.theater=lambda beat,src:self.big
         cut.inset=lambda index,frame,src,base:self.small
         war_entry.main=lambda beat,opts:self.big
-        self.atlantic_init(font)
+        shared.atl.FUSION=font
+        shared.atl.MONO=film.MONO
         self.main_key=self.main_image=self.main_terrain=None
+        self.north_state = None
+
+    @cached_property
+    def padded_atlas(self):
+        return PaddedAtlas(self.a.width, self.a.height + 2 * e.CAUCASUS_VIEW_PAD)
+
+    @cached_property
+    def north_box(self):
+        offset = (self.padded_atlas.height - MAP_HEIGHT) // 2
+        return (0, offset - NORTH_HEIGHT, MAP_WIDTH, offset + NORTH_BLEND)
+
+    @lru_cache(maxsize=12)
+    def opening_north(self, day, count):
+        atlas = self.padded_atlas
+        return atlas._paint(atlas.territory, day, **war_entry._paint_options(count)).crop(self.north_box)
+
+    @lru_cache(maxsize=1)
+    def north_overview(self, src):
+        atlas = self.padded_atlas
+        beat = bisect_right(DF.BEAT_STARTS, src) - 1
+        day = film.BEATS[beat].date
+        owner = film.screen_control(beat, src, campaign=atlas)
+        # Include the neighboring pixels that contribute to the painted edges.
+        nearby = owner[:self.north_box[3] + 4]
+        if self.north_state is not None:
+            previous_day, previous_owner, previous_image = self.north_state
+            if previous_day == day and np.array_equal(previous_owner, nearby):
+                return previous_image
+        image = atlas._paint(owner, day, palette=war_entry.WARTIME_PALETTE).crop(self.north_box)
+        self.north_state = day, nearby.copy(), image
+        return image
 
     @lru_cache(maxsize=24)
     def opening_map(self, day, count):
@@ -174,14 +244,6 @@ class Film:
             original.paste(film.regional_view(main,cue.date,cue.report,cities_only=True),film.VIEW_XY)
         return original
 
-    def atlantic_init(self,font):
-        from shapely.geometry import Polygon
-        import gzip
-        atl=shared.atl
-        rings=json.loads(gzip.decompress((shared.HERE/'北大西洋海岸.json.gz').read_bytes()))
-        atl._geo=lambda:tuple(p if p.is_valid else p.buffer(0) for p in (Polygon(one[0],one[1:]) for one in rings))
-        atl._relief=lambda:Image.new('L',(420,230),178)
-        atl.FUSION=font;atl.MONO=film.MONO
     @lru_cache(16)
     def overview(self,src):
         a=self.a;own=bs.ownership(src)
@@ -235,16 +297,12 @@ class Film:
         im=self.moscow.at(round((a+(b-a)*u)*60)).crop((16,77,1452,1045))
         return im.resize(film.VIEW_SIZE,Image.Resampling.LANCZOS)
 
-    @cached_property
-    def caucasus_atlas(self):
-        return ref.ReviewAtlas(self.a.width, self.a.height + 2 * e.CAUCASUS_VIEW_PAD)
-
     @lru_cache(maxsize=6)
     def caucasus_inset(self, index, count=None):
         cue = cut.CUES[index]
         beat = bisect_right(DF.BEAT_STARTS, cue.original) - 1
         options = {'palette': war_entry.WARTIME_PALETTE} if count is None else war_entry._paint_options(count)
-        return film.draw_caucasus_view(beat, cue.report, source=self.caucasus_atlas, **options)
+        return film.draw_caucasus_view(beat, cue.report, source=self.padded_atlas, **options)
 
     def inset(self,i,old,src,big,terrain):
         c=cut.CUES[i];key=c.key
@@ -272,16 +330,19 @@ class Film:
         i,old=clock(k);c=cut.CUES[i]
         if c.chapter==1:
             image = self.opening(i,old)
+            phase = war_entry.state_at(cut.ENTRY_FRAMES, old)
+            north = war_entry.render(self.opening_north, c.date, phase)
         else:
             src=cut.source_frame(i,old)
             # Refresh the overview at 5 Hz. Use exact samples at bulletin changes.
             k0=max(CUT[i],k-k%2)
             old0=clock(k0)[1]
-            self.big,terrain=self.overview(cut.source_frame(i,old0))
+            overview_frame = cut.source_frame(i, old0)
+            self.big,terrain=self.overview(overview_frame)
             self.small=self.inset(i,old,src,self.big,terrain)
             image = cut.composition(i,old)
-        # The older film and its compositor both include the date and progress strip.
-        image.paste(film.BG, TIMELINE_BOX)
+            north = self.north_overview(overview_frame)
+        extend_main_map(image, north)
         return image
     def verify(self):
         for k,need in ((CUT[ref.IND[2]]-1,True),(CUT[ref.IND[2]],False),

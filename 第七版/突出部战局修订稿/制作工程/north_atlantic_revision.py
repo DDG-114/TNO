@@ -5,34 +5,23 @@ only the relative presence and public maritime notices in the fictional story.
 """
 from dataclasses import dataclass
 from functools import lru_cache
-from io import BytesIO
-import json
-from math import cos, radians
 from pathlib import Path
-from zipfile import ZipFile
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from shapely.geometry import box, shape
 
 from eastmap import COAST_INK
+from north_atlantic import (
+    BASE, H, TOP, W, _land_rings, _project, chart_geography, draw_geographic_labels,
+)
 
 ROOT = Path(__file__).resolve().parent.parent.parent / "制作工程"
-DATA = ROOT / "cartography-data"
 FUSION = ROOT / "fonts" / "fusion-pixel-12px-proportional-zh_hans.otf"
 MONO = "/System/Library/Fonts/Menlo.ttc"
-
-# Logical canvas. Equirectangular projection true to scale at 54°N.
-W, H = 420, 303
-TOP, BASE = 26, 250
-WEST, NORTH = -31.4, 58.80
-XDEG = 12.05
-YDEG = XDEG / cos(radians(54))
 
 # Cartographic colours, with the issuer repeated in text and symbol shape.
 SEA, INK = (16, 33, 41), (13, 26, 31)
 TEAL, AMBER, IVORY = (140, 226, 213), (241, 174, 119), (226, 223, 181)
-GRID, DIM, PAPER = (44, 66, 71), (135, 157, 157), (216, 232, 220)
+DIM, PAPER = (135, 157, 157), (216, 232, 220)
 PORTS = {"galway": (-9.046, 53.27), "clyde": (-4.72, 55.94)}
 # Fixed broad areas; icon positions are diagrammatic and never show tracks.
 SEA_MARKS = {
@@ -76,49 +65,6 @@ CUES = {
 }
 
 
-def _project(lon, lat):
-    return (lon - WEST) * XDEG, TOP + (NORTH - lat) * YDEG
-
-
-@lru_cache(maxsize=1)
-def _geo():
-    data = json.loads((DATA / "land10.json").read_text())
-    return tuple(shape(feature["geometry"]) for feature in data["features"])
-
-
-@lru_cache(maxsize=2)
-def _land_rings(detail=False):
-    if detail:
-        window = box(-11.4, 42.0, -4.8, 44.6)
-        project = lambda x,y: (12+(x+11.4)*21.2, 190+(44.35-y)*29.3)
-    else:
-        window = box(WEST - 1, NORTH - (BASE - TOP) / YDEG - 1,
-                     WEST + W / XDEG + 1, NORTH + 1)
-        project = _project
-    rings = []
-    for region in _geo():
-        clipped = region.intersection(window)
-        for poly in getattr(clipped, "geoms", (clipped,)):
-            if poly.geom_type == "Polygon" and not poly.is_empty:
-                exterior = [project(x, y) for x, y in poly.exterior.coords]
-                holes = [[project(x, y) for x, y in ring.coords] for ring in poly.interiors]
-                rings.append((exterior, holes))
-    return rings
-
-
-@lru_cache(maxsize=1)
-def _relief():
-    # Crop once, rather than retaining the global raster in memory.
-    with ZipFile(DATA / "relief.zip") as bundle:
-        raster = Image.open(BytesIO(bundle.read("GRAY_50M_SR_W.tif")))
-        cols, rows = raster.size
-        corners = ((WEST + 180) * cols / 360, (90 - NORTH) * rows / 180,
-                   (WEST + W / XDEG + 180) * cols / 360,
-                   (90 - NORTH + (BASE - TOP) / YDEG) * rows / 180)
-        return raster.transform((1000, 535), Image.Transform.EXTENT, corners,
-                                resample=Image.Resampling.BILINEAR)
-
-
 @lru_cache(maxsize=100)
 def _font(pixel_size, mono=False):
     return ImageFont.truetype(MONO if mono else str(FUSION), pixel_size)
@@ -157,36 +103,9 @@ class Pen:
 
 @lru_cache(maxsize=4)
 def _plate(scale):
-    sw, sh = round(W * scale), round(H * scale)
-    image = Image.new("RGB", (sw, sh), SEA)
+    image = chart_geography(scale).copy()
     pen = Pen(image, scale)
-    mask = Image.new("L", image.size, 0)
-    mp = Pen(mask, scale)
-    for outer, holes in _land_rings():
-        mp.polygon(outer, 255)
-        for hole in holes:
-            mp.polygon(hole, 0)
-    top, bottom = round(TOP * scale), round(BASE * scale)
-    relief = np.asarray(_relief().resize((sw, bottom-top), Image.Resampling.BILINEAR))
-    shade = (relief.astype(float) - 190) * 0.24
-    terrain = np.clip(shade[..., None] + np.array([57, 77, 74]), 0, 255).astype("uint8")
-    image.paste(Image.fromarray(terrain), (0, top), mask.crop((0, top, sw, bottom)))
-    for lon in (-30, -25, -20, -15, -10, -5, 0):
-        x, _ = _project(lon, NORTH)
-        pen.line([(x, TOP), (x, BASE)], GRID, .50)
-        if lon in (-25, -15, -5):
-            pen.label((x+2, TOP+3), f"{abs(lon)}°W", DIM, 7.5, mono=True)
-    for lat in (48, 50, 52, 54, 56, 58):
-        _, y = _project(WEST, lat)
-        pen.line([(0, y), (W, y)], GRID, .50)
-        if lat in (50, 54, 58):
-            pen.label((4, y-9), f"{lat}°N", DIM, 7.5, mono=True)
-    for outer, holes in _land_rings():
-        pen.line(outer, COAST_INK, .75)
-        for ring in holes:
-            pen.line(ring, COAST_INK, .5)
-    rock = _project(-13.69, 57.60)
-    pen.circle(rock, 1.25, DIM, True)
+    draw_geographic_labels(pen)
     pen.box((0, 0, W, TOP-1), INK)
     pen.line([(0, TOP-1), (W, TOP-1)], (82, 121, 120), .85)
     pen.label((11, 13), "东北大西洋", TEAL, 18, anchor="lm")

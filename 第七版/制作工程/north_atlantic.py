@@ -34,6 +34,7 @@ SEA, INK = (16, 33, 41), (13, 26, 31)
 TEAL, AMBER, IVORY = (140, 226, 213), (241, 174, 119), (226, 223, 181)
 GRID, DIM, PAPER = (44, 66, 71), (135, 157, 157), (216, 232, 220)
 PORTS = {"galway": (-9.046, 53.27), "clyde": (-4.72, 55.94)}
+ROCKALL = (-13.68901, 57.59705)
 # Fixed broad areas; icon positions are diagrammatic and never show tracks.
 SEA_MARKS = {
     "carrier": (-15.2, 54.5), "destroyer": (-13.1, 55.7),
@@ -106,17 +107,22 @@ def _land_rings(detail=False):
     return rings
 
 
-@lru_cache(maxsize=1)
-def _relief():
-    # Crop once, rather than retaining the global raster in memory.
+def crop_relief(bounds, size):
+    """Read a shaded-relief tile for geographic bounds in west/south/east/north order."""
+    west, south, east, north = bounds
     with ZipFile(DATA / "relief.zip") as bundle:
         raster = Image.open(BytesIO(bundle.read("GRAY_50M_SR_W.tif")))
         cols, rows = raster.size
-        corners = ((WEST + 180) * cols / 360, (90 - NORTH) * rows / 180,
-                   (WEST + W / XDEG + 180) * cols / 360,
-                   (90 - NORTH + (BASE - TOP) / YDEG) * rows / 180)
-        return raster.transform((1000, 535), Image.Transform.EXTENT, corners,
+        corners = ((west + 180) * cols / 360, (90 - north) * rows / 180,
+                   (east + 180) * cols / 360, (90 - south) * rows / 180)
+        return raster.transform(size, Image.Transform.EXTENT, corners,
                                 resample=Image.Resampling.BILINEAR)
+
+
+@lru_cache(maxsize=1)
+def _relief():
+    bounds = WEST, NORTH - (BASE - TOP) / YDEG, WEST + W / XDEG, NORTH
+    return crop_relief(bounds, (1000, 535))
 
 
 @lru_cache(maxsize=100)
@@ -156,7 +162,7 @@ class Pen:
 
 
 @lru_cache(maxsize=4)
-def _plate(scale):
+def chart_geography(scale):
     sw, sh = round(W * scale), round(H * scale)
     image = Image.new("RGB", (sw, sh), SEA)
     pen = Pen(image, scale)
@@ -174,27 +180,40 @@ def _plate(scale):
     for lon in (-30, -25, -20, -15, -10, -5, 0):
         x, _ = _project(lon, NORTH)
         pen.line([(x, TOP), (x, BASE)], GRID, .50)
-        if lon in (-25, -15, -5):
-            pen.label((x+2, TOP+3), f"{abs(lon)}°W", DIM, 7.5, mono=True)
     for lat in (48, 50, 52, 54, 56, 58):
         _, y = _project(WEST, lat)
         pen.line([(0, y), (W, y)], GRID, .50)
-        if lat in (50, 54, 58):
-            pen.label((4, y-9), f"{lat}°N", DIM, 7.5, mono=True)
     for outer, holes in _land_rings():
         pen.line(outer, COAST_INK, .75)
         for ring in holes:
             pen.line(ring, COAST_INK, .5)
-    # Labels indicate physical geography, without assuming modern political borders.
-    pen.label((290, 145), "爱尔兰", (180, 196, 184), 13, anchor="mm", halo=.9)
-    pen.label((360, 144), "大不列颠", (164, 181, 170), 12, anchor="mm", halo=.9)
+    return image
+
+
+def draw_geographic_labels(pen):
+    for lon in (-25, -15, -5):
+        x, _ = _project(lon, NORTH)
+        pen.label((x+2, TOP+3), f"{abs(lon)}°W", DIM, 7.5, mono=True)
+    for lat in (50, 54, 58):
+        _, y = _project(WEST, lat)
+        pen.label((4, y-9), f"{lat}°N", DIM, 7.5, mono=True)
+    # Landmass names and the position of the exposed rock.
+    pen.label((290, 145), "爱尔兰岛", (180, 196, 184), 12, anchor="mm", halo=.9)
+    pen.label((360, 144), "大不列颠岛", (164, 181, 170), 12, anchor="mm", halo=.9)
     pen.label((358, 237), "布列塔尼", DIM, 11, anchor="mm", halo=.8)
-    rock = _project(-13.69, 57.60)
+    rock = _project(*ROCKALL)
     pen.circle(rock, 1.25, DIM, True)
     pen.line([(rock[0]-2, rock[1]-1), (rock[0]-9, rock[1]-5),
               (rock[0]-18, rock[1]-5)], DIM, .7)
-    pen.label((rock[0]-21, rock[1]-5), "罗科尔海台", (163, 186, 182), 12,
+    pen.label((rock[0]-21, rock[1]-5), "罗科尔礁", (163, 186, 182), 12,
               anchor="rm", halo=.8)
+
+
+@lru_cache(maxsize=4)
+def _plate(scale):
+    image = chart_geography(scale).copy()
+    pen = Pen(image, scale)
+    draw_geographic_labels(pen)
     pen.box((0, 0, W, TOP-1), INK)
     pen.line([(0, TOP-1), (W, TOP-1)], (82, 121, 120), .85)
     pen.label((11, 13), "东北大西洋", TEAL, 18, anchor="lm")
